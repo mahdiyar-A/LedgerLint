@@ -73,7 +73,7 @@ def agent_verify(ctype, params, before, after, impact, resolved, introduced) -> 
     last = None
     for attempt in range(3):
         try:
-            d = provider.structured(SYSTEM, user if attempt == 0 else user + f"\nPrevious answer invalid: {last}", SCHEMA, max_tokens=800)
+            d = provider.structured(SYSTEM, user if attempt == 0 else user + f"\nPrevious answer invalid: {last}", SCHEMA, max_tokens=1500)
             if d.get("verdict") not in ("pass", "fail", "escalate") or not isinstance(d.get("reason_codes"), list):
                 raise ProviderError("schema")
             return {"verdict": d["verdict"], "reasons": [str(x)[:60] for x in d["reason_codes"]][:8] + ([d.get("explanation", "")[:300]] if d.get("explanation") else []),

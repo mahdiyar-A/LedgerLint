@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import sys
 import time
 
 ROLES = ("mapping", "investigator", "verifier")
@@ -37,6 +39,23 @@ TIMEOUT_S = float(os.environ.get("LEDGERLINT_AI_TIMEOUT", "25"))
 
 class ProviderError(Exception):
     pass
+
+
+def log_event(evt: str, **fields):
+    """One JSON line per model call on stdout (Vercel runtime logs). Never includes keys, prompts or record values."""
+    try:
+        print(json.dumps({"evt": evt, **fields}, default=str), file=sys.stdout, flush=True)
+    except Exception:
+        pass
+
+
+def loads_json(text: str):
+    """Parse a model's JSON answer, tolerating a ```json fence from hosts that ignore response_format."""
+    t = (text or "").strip()
+    m = re.match(r"^```(?:json)?\s*(.*?)\s*```$", t, re.S)
+    if m:
+        t = m.group(1)
+    return json.loads(t)
 
 
 def _openai_key():
@@ -72,6 +91,7 @@ class Provider:
     """Interface used by agents. Implementations must raise ProviderError on any failure."""
     name = "base"
     model = ""
+    role = ""
     calls = 0
 
     def structured(self, system: str, user: str, schema: dict, max_tokens: int = 2000) -> dict:
@@ -97,12 +117,19 @@ class AnthropicProvider(Provider):
 
     def _create(self, **kw):
         self.calls += 1
+        t0 = time.time()
         try:
-            return self.client.messages.create(model=self.model, **kw)
+            resp = self.client.messages.create(model=self.model, **kw)
         except self.anthropic.APIStatusError as e:
+            log_event("llm_call", provider=self.name, role=self.role, model=self.model, ok=False, status=e.status_code, ms=int((time.time() - t0) * 1000))
             raise ProviderError(f"API status {e.status_code}")
         except self.anthropic.APIConnectionError:
+            log_event("llm_call", provider=self.name, role=self.role, model=self.model, ok=False, status="connection", ms=int((time.time() - t0) * 1000))
             raise ProviderError("connection error or timeout")
+        u = getattr(resp, "usage", None)
+        log_event("llm_call", provider=self.name, role=self.role, model=self.model, ok=True, status=200, ms=int((time.time() - t0) * 1000),
+                  stop=resp.stop_reason, in_tok=getattr(u, "input_tokens", None), out_tok=getattr(u, "output_tokens", None))
+        return resp
 
     @staticmethod
     def _text(resp):
@@ -117,7 +144,7 @@ class AnthropicProvider(Provider):
         resp = self._create(max_tokens=max_tokens, system=system, messages=[{"role": "user", "content": user}],
                             output_config={"format": {"type": "json_schema", "schema": schema}, "effort": "low"})
         try:
-            return json.loads(self._text(resp))
+            return loads_json(self._text(resp))
         except json.JSONDecodeError:
             raise ProviderError("invalid JSON")
 
@@ -131,7 +158,7 @@ class AnthropicProvider(Provider):
             uses = [b for b in resp.content if b.type == "tool_use"]
             if resp.stop_reason != "tool_use" or not uses:
                 try:
-                    return json.loads(self._text(resp)), transcript
+                    return loads_json(self._text(resp)), transcript
                 except json.JSONDecodeError:
                     raise ProviderError("invalid JSON in final answer")
             messages.append({"role": "assistant", "content": resp.content})
@@ -166,22 +193,59 @@ class OpenAICompatProvider(Provider):
         if "openrouter.ai" in self.base:
             body["provider"] = {"require_parameters": True}  # only route to providers that honour json_schema/tools
             body.setdefault("reasoning", {"effort": "low"})
-        try:
-            r = self.http.post(f"{self.base}/chat/completions", json=body, headers={"Authorization": f"Bearer {self.key}"})
-        except Exception:
-            raise ProviderError("connection error or timeout")
+        r = self._send(body)
+        if r.status_code in (400, 404) and "provider" in body and self._mentions_routing(r):
+            # No host supports every parameter: retry once with open routing. Answers are still schema-validated by the caller.
+            body = {k: v for k, v in body.items() if k != "provider"}
+            r = self._send(body, retry="open_routing")
         if r.status_code != 200:
-            raise ProviderError(f"API status {r.status_code}")
+            raise ProviderError(f"API status {r.status_code}: {self._err_text(r)}")
         try:
             return r.json()["choices"][0]["message"]
         except Exception:
             raise ProviderError("malformed response")
 
+    def _send(self, body, retry=None):
+        t0 = time.time()
+        try:
+            r = self.http.post(f"{self.base}/chat/completions", json=body, headers={"Authorization": f"Bearer {self.key}"})
+        except Exception as e:
+            log_event("llm_call", provider=self.name, role=self.role, model=self.model, ok=False, status="connection",
+                      error=type(e).__name__, ms=int((time.time() - t0) * 1000), retry=retry)
+            raise ProviderError("connection error or timeout")
+        fields = {"provider": self.name, "role": self.role, "model": self.model, "ok": r.status_code == 200, "status": r.status_code,
+                  "ms": int((time.time() - t0) * 1000), "retry": retry}
+        if r.status_code == 200:
+            try:
+                j = r.json()
+                ch = (j.get("choices") or [{}])[0]
+                fields.update(host=j.get("provider"), finish=ch.get("finish_reason"), tools=len((ch.get("message") or {}).get("tool_calls") or []),
+                              in_tok=(j.get("usage") or {}).get("prompt_tokens"), out_tok=(j.get("usage") or {}).get("completion_tokens"))
+            except Exception:
+                fields.update(parse="failed")
+        else:
+            fields.update(error=self._err_text(r))
+        log_event("llm_call", **fields)
+        return r
+
+    @staticmethod
+    def _err_text(r) -> str:
+        try:
+            e = r.json().get("error") or {}
+            msg = e.get("message") if isinstance(e, dict) else str(e)
+        except Exception:
+            msg = r.text
+        return re.sub(r"\s+", " ", str(msg or ""))[:160]
+
+    def _mentions_routing(self, r) -> bool:
+        t = self._err_text(r).lower()
+        return any(w in t for w in ("no endpoints", "parameter", "provider", "routing", "support"))
+
     def structured(self, system, user, schema, max_tokens=2000):
         msg = self._post({"max_tokens": max_tokens, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                           "response_format": {"type": "json_schema", "json_schema": {"name": "result", "strict": True, "schema": schema}}})
         try:
-            return json.loads(msg.get("content") or "")
+            return loads_json(msg.get("content") or "")
         except json.JSONDecodeError:
             raise ProviderError("invalid JSON")
 
@@ -195,10 +259,15 @@ class OpenAICompatProvider(Provider):
             calls = msg.get("tool_calls") or []
             if not calls:
                 try:
-                    return json.loads(msg.get("content") or ""), transcript
+                    return loads_json(msg.get("content") or ""), transcript
                 except json.JSONDecodeError:
                     raise ProviderError("invalid JSON in final answer")
-            messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": calls})
+            # Keep the reasoning fields: reasoning models (e.g. DeepSeek) expect them back between tool calls.
+            turn = {"role": "assistant", "content": msg.get("content"), "tool_calls": calls}
+            for k in ("reasoning", "reasoning_details"):
+                if msg.get(k):
+                    turn[k] = msg[k]
+            messages.append(turn)
             for c in calls:
                 try:
                     args = json.loads(c["function"].get("arguments") or "{}")
@@ -223,11 +292,11 @@ def get_provider(role: str) -> Provider | None:
     if not cfg["available"]:
         return None
     try:
-        if cfg["provider"] == "anthropic":
-            return AnthropicProvider(cfg["model"])
-        return OpenAICompatProvider(cfg["model"])
+        p = AnthropicProvider(cfg["model"]) if cfg["provider"] == "anthropic" else OpenAICompatProvider(cfg["model"])
     except Exception:
         return None
+    p.role = role
+    return p
 
 
 def set_test_provider(role: str, provider: Provider | None):
