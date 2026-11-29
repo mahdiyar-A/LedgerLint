@@ -326,3 +326,7 @@ pre.json { background: #1A1E2B; color: #E8EAF2; padding: 12px; border-radius: 8p
 }
 @media (max-width: 640px) { .tour { right: 16px; left: 16px; bottom: 12px; width: auto; max-height: 55vh; } }
 @media (prefers-reduced-motion: reduce) { .tour-progress span { transition: none; } }
+.land-table { overflow-x: auto; padding: 0; }
+.land-table table { min-width: 640px; }
+.land-table th { position: static; }
+.land-table td:first-child { min-width: 150px; }
