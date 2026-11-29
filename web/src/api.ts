@@ -3,10 +3,13 @@ import type { View, Lineage, ExportManifest, ExportTarget, Recipe, CustomRecipe 
 export class ApiError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  /** Some refusals carry the updated session (the refusal is in the audit trail). */
+  envelope?: Envelope;
+  constructor(status: number, code: string, message: string, envelope?: Envelope) {
     super(message);
     this.status = status;
     this.code = code;
+    this.envelope = envelope;
   }
 }
 
@@ -24,7 +27,9 @@ async function parse<T>(res: Response): Promise<T> {
     const detail = (body as { detail?: unknown } | null)?.detail;
     if (detail && typeof detail === "object" && "code" in detail) {
       const d = detail as { code: string; message?: string };
-      throw new ApiError(res.status, String(d.code), String(d.message ?? ""));
+      const b = body as { token?: unknown; view?: unknown };
+      const env = typeof b.token === "string" && b.view && typeof b.view === "object" ? (b as Envelope) : undefined;
+      throw new ApiError(res.status, String(d.code), String(d.message ?? ""), env);
     }
     if (typeof detail === "string") throw new ApiError(res.status, `HTTP_${res.status}`, detail);
     if (Array.isArray(detail)) {

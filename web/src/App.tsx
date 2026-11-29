@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type Envelope } from "./api";
 import type { View } from "./types";
 import { Ctx, type FindingFilter, type Runner, type StepId, type SessionCtx } from "./context";
@@ -6,6 +6,7 @@ import Landing from "./components/Landing";
 import Workbench from "./components/Workbench";
 import ErrorBanner from "./components/ErrorBanner";
 import Footer from "./components/Footer";
+import Tour, { readTourOpen, writeTourOpen } from "./components/Tour";
 
 const TOKEN_KEY = "ledgerlint.token";
 
@@ -57,8 +58,12 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [findingFilter, setFindingFilter] = useState<FindingFilter>({});
   const [resuming, setResuming] = useState<boolean>(() => !!readToken());
+  const [tourOpen, setTourOpenState] = useState<boolean>(() => readTourOpen());
+  const setTourOpen = useCallback((o: boolean) => { setTourOpenState(o); writeTourOpen(o); }, []);
+  const tokenRef = useRef<string | null>(null);
 
   const accept = useCallback((env: Envelope<unknown>, moveStep: boolean) => {
+    tokenRef.current = env.token;
     setToken(env.token);
     setView(env.view);
     writeToken(env.token);
@@ -66,9 +71,12 @@ export default function App() {
   }, []);
 
   const fail = useCallback((e: unknown, context: string) => {
+    // A refusal (policy block, stale approval, blocked export) is itself recorded in the audit trail:
+    // the server returns the updated session alongside the error.
+    if (e instanceof ApiError && e.envelope) accept(e.envelope, false);
     if (e instanceof ApiError) setError({ status: e.status, code: e.code, message: e.message, context });
     else setError({ status: 0, code: "CLIENT_ERROR", message: (e as Error)?.message ?? String(e), context });
-  }, []);
+  }, [accept]);
 
   // Resume from sessionStorage after a refresh.
   useEffect(() => {
@@ -111,11 +119,12 @@ export default function App() {
 
   const run: Runner = useCallback(
     async <T,>(label: string, fn: (t: string) => Promise<Envelope<T>>) => {
-      if (!token) return null;
+      const current = tokenRef.current ?? token;
+      if (!current) return null;
       setBusy(label);
       setError(null);
       try {
-        const env = await fn(token);
+        const env = await fn(current);
         accept(env as Envelope<unknown>, false);
         return env;
       } catch (e) {
@@ -139,13 +148,15 @@ export default function App() {
 
   const reset = useCallback(() => {
     writeToken(null);
+    tokenRef.current = null;
+    setTourOpen(false);
     setToken(null);
     setView(null);
     setError(null);
     setStep("import");
     setLineageRid(null);
     setFindingFilter({});
-  }, []);
+  }, [setTourOpen]);
 
   const ctx: SessionCtx | null = useMemo(
     () =>
@@ -156,6 +167,7 @@ export default function App() {
             busy,
             run,
             openLineage: setLineageRid,
+            closeLineage: () => setLineageRid(null),
             openRules: () => setRulesOpen(true),
             goto: setStep,
             findingFilter,
@@ -180,13 +192,16 @@ export default function App() {
               closeLineage={() => setLineageRid(null)}
               rulesOpen={rulesOpen}
               closeRules={() => setRulesOpen(false)}
+              tourOpen={tourOpen}
+              setTourOpen={setTourOpen}
             />
+            {tourOpen && view?.demo && <Tour step={step} onClose={() => setTourOpen(false)} />}
           </Ctx.Provider>
         ) : (
           <Landing
             busy={busy ?? (resuming ? "Resuming your session…" : null)}
             onUpload={startUpload}
-            onDemo={() => start("Loading synthetic demo files and proposing mappings…", api.demo)}
+            onDemo={() => { setTourOpen(true); start("Loading synthetic demo files and proposing mappings…", api.demo).then(() => setStep("import")); }}
           />
         )}
       </main>

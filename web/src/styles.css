@@ -305,3 +305,24 @@ pre.json { background: #1A1E2B; color: #E8EAF2; padding: 12px; border-radius: 8p
 .stack > button, .stack > .btn { align-self: flex-start; }
 .stack > label.field { max-width: 560px; }
 .stack > label.field:has(textarea) { max-width: none; }
+.spacer { flex: 1; }
+
+/* Guided tour — a paper ticket pinned to the desk */
+.tour {
+  position: fixed; right: 20px; bottom: 20px; z-index: 300; width: min(420px, calc(100vw - 32px));
+  background: #FFFDF7; border: 1px solid var(--rule, #D9D1BF); border-left: 4px solid var(--cobalt);
+  border-radius: 10px; box-shadow: 0 18px 40px rgba(27, 26, 23, .18); padding: 14px 16px 14px;
+  max-height: calc(100vh - 40px); overflow: auto;
+}
+.tour h3 { font-family: Fraunces, Georgia, serif; margin: 6px 0 6px; font-size: 1.15rem; line-height: 1.25; }
+.tour p { margin: 0 0 10px; color: var(--ink-2); }
+.tour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-progress { height: 3px; background: var(--paper-2); border-radius: 2px; margin: 8px 0 4px; overflow: hidden; }
+.tour-progress span { display: block; height: 100%; background: var(--cobalt); transition: width .25s ease; }
+.tour-proves { background: var(--cobalt-soft); border-radius: 6px; padding: 6px 9px; color: var(--ink) !important; }
+.tour-pill {
+  position: fixed; right: 20px; bottom: 20px; z-index: 300; border-radius: 999px; padding: 8px 14px;
+  background: var(--cobalt); color: #fff; border: none; box-shadow: 0 10px 24px rgba(35, 71, 197, .3); font-weight: 600;
+}
+@media (max-width: 640px) { .tour { right: 16px; left: 16px; bottom: 12px; width: auto; max-height: 55vh; } }
+@media (prefers-reduced-motion: reduce) { .tour-progress span { transition: none; } }

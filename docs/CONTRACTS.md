@@ -143,3 +143,14 @@ type Reconciliation = { baseline_vs_current: { rows: {account_id: string; name: 
   checks: {name: string; status: "passed"|"failed"|"not_applicable"|"not_tested"|"unverified"; detail: string}[];
   last_export_reparse: { target: string; status: "passed"|"failed"; detail: string; per_account_mismatches: number } | null };
 ```
+
+## v1.1 clarifications (as implemented)
+
+- **Errors:** `{"detail": {"code", "message", ...}}`. Token problems: `BAD_TOKEN` (403) and `TOKEN_EXPIRED` (401). `BLOCKED_BY_POLICY`, `STALE_APPROVAL` and `EXPORT_BLOCKED` responses also carry the updated `token` and `view`, because the refusal itself is recorded in the decision log.
+- **Row numbers:** `finding.evidence[].row` is 1-based (spreadsheet row). `sheet.header_row` and `notes[].row` are 0-based.
+- **Custom recipe (UI shape):** `{columns: {<template column>: {op, args, required, confirmed?}}}`, with ops `field|constant|date|amount|concat|enum|blank`. For `amount`, `args = {field: debit|credit|amount, sign: as_is|debit_positive|credit_positive|abs}`. The server converts this to an ordered list and validates it against the template, and `view.custom.recipe` returns the same dict shape.
+- **Audit event:** `{ts, actor, action, event, detail, summary}`.
+- **`params_schema`:** `{key: {type: enum|date|account|text, enum?, format?, required}}`.
+- **`view.health` / `view.conservation`** are `null` until the mapping is committed. Sheets with `record_type: "ignore"` are committable; their data rows are counted in conservation.
+- **`/api/lineage`** returns `{lineage}` only and does not change the session.
+- **Session token:** the baseline and current snapshots are not stored. They are re-derived from the source files, the confirmed recipes and the change log on every request, and this is checked when the token is sealed.

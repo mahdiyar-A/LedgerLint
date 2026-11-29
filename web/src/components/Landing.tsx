@@ -91,7 +91,7 @@ export default function Landing({
                 Upload financial files
               </button>
               <button className="btn-outline-light" onClick={onDemo} disabled={!!busy}>
-                Try the interactive demo
+                Take the guided demo
               </button>
             </div>
             <p className="warn">

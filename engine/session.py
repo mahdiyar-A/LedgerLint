@@ -359,13 +359,17 @@ def _simulate(state, ctype, params):
     try:
         new, before, after = apply_change(cur, ctype, params, state["settings"])
     except PolicyError as e:
-        return None, {}, {}, [], [], [], [], str(e)
+        return None, {}, {}, [], [], [], [], str(e), []
     findings, _, _, _ = run_rules(new, _settings_for_rules(state), state["files"])
     after_f = {f["id"]: f for f in findings}
     resolved = [fid for fid in before_f if fid not in after_f]
     introduced = [fid for fid in after_f if fid not in before_f]
     new_blocking = [fid for fid in introduced if after_f[fid]["blocking"] and after_f[fid]["severity"] in ("critical", "high")]
-    return new, before, after, monetary_impact(cur, new), resolved, introduced, new_blocking, None
+    detail = [{"id": x["id"], "rule_id": x["rule_id"], "title": x["title"], "blocking": x["blocking"], "message": x["message"][:160], "effect": "resolved"}
+              for x in (before_f[i] for i in resolved)]
+    detail += [{"id": x["id"], "rule_id": x["rule_id"], "title": x["title"], "blocking": x["blocking"], "message": x["message"][:160], "effect": "introduced"}
+               for x in (after_f[i] for i in introduced)]
+    return new, before, after, monetary_impact(cur, new), resolved, introduced, new_blocking, None, detail
 
 
 def create_proposal(state, finding_id, option_id, params=None):
@@ -402,10 +406,11 @@ def _make_proposal(state, ctype, params, finding_id, label, actor="human"):
         prop["status"] = "blocked"
         prop["verification"] = {"deterministic": {"verdict": "fail", "reasons": policy["reasons"]}, "agent": None, "final": "fail"}
     else:
-        new, before, after, impact, resolved, introduced, new_blocking, err = _simulate(state, ctype, params)
+        new, before, after, impact, resolved, introduced, new_blocking, err, detail = _simulate(state, ctype, params)
         prop["simulation"] = {"monetary_impact": impact, "new_findings": introduced, "resolved_findings": resolved, "error": err}
         det = deterministic_verify(ctype, params, before, after, impact, new_blocking, err)
-        ag = agent_verify(ctype, params, before, after, impact, resolved, introduced) if ai_on(state) and not err else None
+        ag = agent_verify(ctype, params, before, after, impact, [d for d in detail if d["effect"] == "resolved"],
+                          [d for d in detail if d["effect"] == "introduced"]) if ai_on(state) and not err else None
         prop["verification"] = {"deterministic": det, "agent": ag, "final": combine(det, ag)}
     state["proposals"][pid] = prop
     decide(state, "CORRECTION_ACTION", actor, (prop["verification"]["agent"] or {}).get("model", "deterministic") if prop["verification"] else "deterministic",

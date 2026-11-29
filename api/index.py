@@ -220,7 +220,7 @@ async def proposals_create(req: Request):
         # Persist the refusal in the audit trail (new token) and report it as a policy block.
         tok = seal(st)
         return JSONResponse(status_code=403, content={"detail": {"code": "BLOCKED_BY_POLICY", "proposal_id": pid,
-                                                                 "message": f"{prop['label']}: {'; '.join(prop['policy']['reasons'])}"},
+                                                                 "message": f"{prop['label']}: refused by policy, even with approval. {prop['policy']['reasons'][-1]}"},
                                                       "token": tok, "view": S.view(st)})
     return _out(st, proposal_id=pid)
 

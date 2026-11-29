@@ -12,6 +12,7 @@ export interface SessionCtx {
   busy: string | null;
   run: Runner;
   openLineage: (rid: string) => void;
+  closeLineage: () => void;
   openRules: () => void;
   goto: (step: StepId) => void;
   /** pre-set filter for the findings table (click-through from charts) */

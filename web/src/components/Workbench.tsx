@@ -30,10 +30,11 @@ export function isCommitted(stage: Stage) {
 }
 
 export default function Workbench({
-  step, setStep, onReset, lineageRid, closeLineage, rulesOpen, closeRules,
+  step, setStep, onReset, lineageRid, closeLineage, rulesOpen, closeRules, tourOpen, setTourOpen,
 }: {
   step: StepId; setStep: (s: StepId) => void; onReset: () => void;
   lineageRid: string | null; closeLineage: () => void; rulesOpen: boolean; closeRules: () => void;
+  tourOpen: boolean; setTourOpen: (o: boolean) => void;
 }) {
   const { view, busy, run } = useSession();
   const committed = isCommitted(view.stage);
@@ -69,6 +70,9 @@ export default function Workbench({
             <span className="badge">Stage: {view.stage}</span>
             <span className={`badge ${view.ai.mode === "live" ? "b-cobalt" : ""}`} title={view.ai.note}>{aiLabel}</span>
             {view.demo && <span className="badge b-amber">Synthetic demo</span>}
+            {view.demo && !tourOpen && (
+              <button className="btn-outline-light btn-sm" onClick={() => setTourOpen(true)}>Guided tour</button>
+            )}
           </div>
           <div className="spacer" />
           <label className="toggle" title={view.ai.available ? "Send relevant excerpts of this session to the configured AI provider" : "No AI provider is configured on the server"}>

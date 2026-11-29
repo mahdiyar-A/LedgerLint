@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 
 from ..mapping import column_values, finish_proposal, profile_column
-from ..schema import FIELDS, RECORD_TYPES, required_ok
+from ..schema import FIELDS, RECORD_TYPES, REQUIRED, required_ok
 from .provider import ProviderError, get_provider
 
 SYSTEM = """You map columns of an accounting spreadsheet export to LedgerLint canonical fields.
@@ -34,6 +34,17 @@ def schema():
     }
 
 
+RECORD_TYPE_MEANING = {
+    "account": "chart of accounts: one row per account (id, name, class/type, parent)",
+    "journal_line": "general ledger detail: one row per journal line (journal id, date, account, debit/credit or signed amount)",
+    "trial_balance": "one row per account with a closing balance (and optionally opening/debit/credit columns)",
+    "bank": "bank statement movements (date, description, withdrawal/deposit or signed amount, running balance)",
+    "party": "customers/vendors/contacts list",
+    "bill": "vendor bills or invoices register (number, vendor, date, amount)",
+    "ignore": "notes, cover sheets or anything that is not financial records",
+}
+
+
 def redacted_profile(sheet: dict) -> list[dict]:
     out = []
     for i, h in enumerate(sheet["headers"]):
@@ -49,7 +60,11 @@ def propose_with_agent(sheet: dict, det: dict) -> dict:
     if provider is None:
         return det
     fields_doc = {rt: list(FIELDS[rt]) for rt in FIELDS}
-    user = json.dumps({"sheet_name": sheet["name"][:60], "columns": redacted_profile(sheet), "canonical_fields": fields_doc})
+    user = json.dumps({"task": "Choose the record type of this one sheet and map each column to a canonical field or leave it unmapped.",
+                       "sheet_name": sheet["name"][:60], "row_classes": {k: sum(1 for c in sheet["row_classes"] if c["cls"] == k) for k in ("data", "header", "title", "total", "blank")},
+                       "columns": redacted_profile(sheet), "canonical_fields": fields_doc, "required_fields": {k: list(v) for k, v in REQUIRED.items()},
+                       "record_types": RECORD_TYPE_MEANING,
+                       "conventions": "Signed single amount columns need a person to confirm the sign; never assume. Dates are never guessed. Map an ID column to *_id fields, a name/title column to name fields."})
     last = None
     for attempt in range(3):
         try:

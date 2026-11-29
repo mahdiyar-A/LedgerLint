@@ -208,3 +208,28 @@ def test_anthropic_adapter_parses_tool_use_then_structured_answer(monkeypatch):
     assert seen[0]["model"] == "claude-sonnet-5-5" and seen[0]["tools"][0]["strict"] is True
     assert seen[0]["output_config"]["format"]["type"] == "json_schema"
     assert seen[1]["messages"][-1]["content"][0]["type"] == "tool_result"
+
+
+def test_investigator_context_is_rich_but_bounded_and_pseudonymised(client, monkeypatch):
+    seen = []
+
+    class Capture(Agree):
+        def tool_loop(self, system, user, tools, execute, final_schema, max_steps=6):
+            seen.append(json.loads(user))
+            return super().tool_loop(system, user, tools, execute, final_schema, max_steps)
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    P.set_test_provider("mapping", Agree())
+    P.set_test_provider("investigator", Capture())
+    P.set_test_provider("verifier", Agree())
+    s = Session(client).committed_demo()
+    f = s.finding("A01", "12,500")
+    st, j = s.post("/api/investigate", finding_ids=[f["id"]])
+    assert st == 200 and len(seen) == 1
+    u = seen[0]
+    assert "Duplicate-payment testing" in u["rule"]["source"] and u["rule"]["basis_type"] == "heuristic"
+    assert u["evidence_already_gathered"] and set(u["classifications"]) >= {"VERIFIED_LEGITIMATE", "NEEDS_HUMAN_JUDGMENT"}
+    assert all(o["risk"] != "forbidden" for o in u["candidate_options"])  # forbidden actions are never offered to the model
+    assert "Northwind" not in u["finding"]["message"] and u["party"].startswith("Party-")
+    assert "playbook" not in json.dumps(u).lower()  # the deterministic conclusion is withheld so agreement is independent
+    assert len(json.dumps(u)) < 12000

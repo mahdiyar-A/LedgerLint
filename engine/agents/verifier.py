@@ -60,7 +60,14 @@ def agent_verify(ctype, params, before, after, impact, resolved, introduced) -> 
             return r
         return {k: (v[:60] if isinstance(v, str) else v) for k, v in r.items() if k not in ("src", "issues")}
 
-    user = json.dumps({"change_type": ctype, "change_description": CHANGE_TYPES.get(ctype, {}).get("why"), "params": params,
+    spec = CHANGE_TYPES.get(ctype, {})
+    user = json.dumps({"task": "Verify this one proposed change against accounting invariants. You did not propose it.",
+                       "change_type": ctype, "change_description": spec.get("why"),
+                       "change_policy": {"alters_money": bool(spec.get("monetary")), "risk": spec.get("risk"), "forbidden": bool(spec.get("forbidden"))},
+                       "invariants": ["every journal in export scope balances", "amounts are never edited", "genuine records are never deleted",
+                                      "no entry is fabricated to force a balance", "a change must not introduce new blocking findings"],
+                       "data_conventions": "Amounts are integer cents. 'status' active|excluded|quarantined; excluded/quarantined records are kept, not deleted.",
+                       "params": params,
                        "before": {k: slim(v) for k, v in list(before.items())[:8]}, "after": {k: slim(v) for k, v in list(after.items())[:8]},
                        "monetary_impact_cents": impact, "findings_resolved": resolved[:10], "findings_introduced": introduced[:10]}, default=str)
     last = None
