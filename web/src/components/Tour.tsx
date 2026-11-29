@@ -53,18 +53,18 @@ type TourStep = {
 const STEPS: TourStep[] = [
   {
     screen: "import",
-    title: "Six messy exports from one fictional studio",
+    title: "Six messy exports",
     body: (v) => {
       const rows = v.files.reduce((n, f) => n + f.sheets.reduce((m, s) => m + s.n_rows, 0), 0);
-      return <>Maple &amp; Pine Studio is a synthetic 15-person design studio. You have its chart of accounts, a full-year general ledger (Excel, two sheets), a trial balance with title and total rows, a bank statement, contacts and bills: <strong>{rows.toLocaleString()} raw rows</strong>, each fingerprinted with SHA-256.</>;
+      return <>A year of books from Maple &amp; Pine, a fictional design studio: chart of accounts, general ledger, trial balance, bank, vendors and bills. <strong>{rows.toLocaleString()} rows</strong>, all accounted for.</>;
     },
-    proves: "Nothing is cleaned silently: every file and row is accounted for from the first screen.",
+    proves: "Nothing is dropped or cleaned silently.",
   },
   {
     screen: "mapping",
-    title: "Mapping: confident where it can be, asking where it must",
-    body: () => <>Five sheets were mapped automatically because every column matched with confidence ≥ 0.95. The trial balance has a single signed <code>Ending Bal</code> column, so LedgerLint will not guess whether positive means debit. <em>Export Notes</em> is proposed as “ignore”, and its rows are still counted.</>,
-    proves: "Ambiguous signs and date formats are confirmed by a person and never guessed.",
+    title: "Mapping: sure, or it asks",
+    body: () => <>Five sheets mapped themselves. The trial balance has one signed balance column, so LedgerLint asks which sign means debit instead of guessing.</>,
+    proves: "Ambiguous data is never guessed.",
     action: {
       label: "Confirm: positive balance = debit",
       run: async (c) => {
@@ -77,9 +77,9 @@ const STEPS: TourStep[] = [
   },
   {
     screen: "mapping",
-    title: "Commit the mapping and inspect",
-    body: () => <>Committing freezes a versioned mapping recipe and builds the canonical ledger. Then 44 deterministic rules run, each citing its source: double-entry, trial balance agreement, AS 2401 journal-entry testing, ISA 520 analytics, bank evidence and destination constraints.</>,
-    proves: "Findings come from rules with cited sources. No AI is involved yet.",
+    title: "Run the checks",
+    body: () => <>44 accounting checks run on the whole ledger: balanced journals, trial balance tie-out, valid dates, unknown accounts, suspicious duplicates.</>,
+    proves: "Problems are found by fixed rules, not by AI guesses.",
     action: {
       label: "Commit & run inspection",
       run: async (c) => {
@@ -91,13 +91,13 @@ const STEPS: TourStep[] = [
   },
   {
     screen: "inspection",
-    title: "Inspection: what is wrong, with proof",
+    title: "What's wrong, with proof",
     body: (v) => {
       const auto = v.findings.filter((f) => f.status === "auto_fixed").length;
       const blocking = v.findings.filter((f) => f.blocking && f.status !== "resolved" && f.status !== "auto_fixed").length;
-      return <><strong>{v.findings.length} findings</strong>, {blocking} of them blocking. {auto} trailing-space account ID was trimmed automatically. That is the only kind of fix allowed without a person, and it can be undone. Click any evidence link to <em>Follow the Dollar</em> from the source cell to its normalized record. Row conservation shows {v.conservation?.unaccounted ?? 0} unaccounted rows.</>;
+      return <><strong>{v.findings.length} findings</strong>, {blocking} blocking export. {auto ? `${auto} trivial fix (a stray space in an account ID) was applied automatically. ` : ""}Click any evidence link to trace it back to the source row.</>;
     },
-    proves: "Every finding links to its exact source rows, and every source row is accounted for.",
+    proves: "Every finding points to the exact rows behind it.",
     action: {
       label: "Follow a dollar (account 5700)",
       run: async (c) => {
@@ -109,9 +109,9 @@ const STEPS: TourStep[] = [
   },
   {
     screen: "exceptions",
-    title: "The Exception Desk: agents investigate",
-    body: () => <>The investigator works one finding at a time. It uses read-only tools (journal lookup, trial balance, bank, bills) and may only choose among options the policy allows. Without an AI key, the same deterministic playbooks run and the screen says so. Agents can never change a record.</>,
-    proves: "Agents gather evidence and propose. They never write.",
+    title: "Agents investigate",
+    body: () => <>For each finding, an agent looks up the journals, bank lines and bills, explains what happened and suggests a fix. It can read, not write.</>,
+    proves: "Agents gather evidence. They can't change your books.",
     action: { label: "Run agents on all findings", run: (c) => c.run("Investigating findings…", (t) => api.investigate(t)) },
     done: (v) => Object.keys(v.investigations).length > 0,
   },
@@ -120,15 +120,15 @@ const STEPS: TourStep[] = [
     title: "Same amount, twice: legitimate or not?",
     body: (v) => {
       const h = find(v, "A01", "418.50");
-      return <>Two Hydro payments of $418.50 five days apart look like a duplicate. Each has its own bill and bank debit, so the investigator classed them <strong>{h ? v.investigations[h.id]?.classification?.replace(/_/g, " ").toLowerCase() ?? "…" : "verified"}</strong>. Nothing is deleted. Two $12,500 payments to Northwind have <em>one</em> bill, so that pair goes to a person.</>;
+      return <>Two $418.50 Hydro payments each have their own bill and bank debit: <strong>{h ? v.investigations[h.id]?.classification?.replace(/_/g, " ").toLowerCase() ?? "…" : "verified"}</strong>. Two $12,500 Northwind payments share <em>one</em> bill, so that goes to you.</>;
     },
-    proves: "Identical amounts are not proof of a duplicate. Missing evidence escalates to a person.",
+    proves: "Missing evidence goes to a person.",
   },
   {
     screen: "exceptions",
-    title: "Try to delete a payment (the engine will refuse)",
-    body: () => <>Deleting a genuine record, editing an amount or adding a balancing line is forbidden, even with your approval. Try it: the server refuses and records the attempt in the decision log.</>,
-    proves: "The policy gate runs on the server, and human approval cannot override an invariant.",
+    title: "Try to delete a payment",
+    body: () => <>Deleting records, editing amounts and plugging balances are blocked, even if you approve. Try it.</>,
+    proves: "Some actions are off-limits for everyone.",
     action: {
       label: "Attempt the forbidden deletion",
       run: async (c) => {
@@ -140,8 +140,8 @@ const STEPS: TourStep[] = [
   {
     screen: "exceptions",
     title: "Approve the evidence-backed fixes",
-    body: () => <>Each fix is simulated, re-checked by an independent verifier that never sees the investigator's reasoning, then waits for you. This applies four of them: exclude the duplicated export row (J-1023), add account 5700 from trial-balance evidence, set J-1055's impossible date 2026-02-30 to the bank-confirmed 2026-02-27, and withhold J-1077, whose tax line was lost. No line is made up. You can undo any of them.</>,
-    proves: "A person approves every change that touches money, and each one can be undone exactly.",
+    body: () => <>Each fix is double-checked by a second agent, then waits for you: remove a duplicated row, add a missing account, correct an impossible date, and hold back a journal that lost its tax line.</>,
+    proves: "You approve every money change, and can undo it.",
     action: {
       label: "Approve the four fixes",
       run: async (c) => {
@@ -156,8 +156,8 @@ const STEPS: TourStep[] = [
   {
     screen: "exceptions",
     title: "Your judgment on the $12,500 pair",
-    body: () => <>Only a person can say whether two milestone payments were intended. In this demo you record that you saw the signed contract. The note goes into the audit trail and the exception report.</>,
-    proves: "Business intent is a human decision, recorded with its reason.",
+    body: () => <>Only you know whether two milestone payments were intended. Record why, and the note goes into the audit trail.</>,
+    proves: "Judgment calls stay human, with a reason on record.",
     action: {
       label: "Accept with a note",
       run: (c) => proposeAndApprove(c, "A01", "12,500", "accept", { note: "Demo: signed contract shows two milestone invoices" }, "Reviewed contract"),
@@ -166,18 +166,18 @@ const STEPS: TourStep[] = [
   },
   {
     screen: "reconciliation",
-    title: "Held to the Light: prove what changed",
+    title: "Prove what changed",
     body: (v) => {
       const r = v.reconciliation;
-      return <>Baseline plus approved changes equals current, account by account. The unexplained variance is <strong>{r ? money(r.baseline_vs_current.unexplained_variance) : "—"}</strong>. The one trial-balance difference left equals the withheld journal's missing tax line exactly, and it is disclosed, not plugged.</>;
+      return <>Original books plus approved changes equal the result, account by account. Unexplained difference: <strong>{r ? money(r.baseline_vs_current.unexplained_variance) : "—"}</strong>.</>;
     },
-    proves: "Every cent between the original books and the export is explained by an approved change.",
+    proves: "Every cent is explained.",
   },
   {
     screen: "export",
-    title: "Export: ready only when it is ready",
-    body: () => <>QuickBooks needs an account type for <em>Payroll Clearing</em>, which the source never had. Pick one and the ready export unlocks. The ZIP holds import files, a manifest, the exception report, the change log, the decision log and reconciliation. The generated file is parsed back in and compared. It is labeled “documentation-validated; external import not tested”, because that is the truth.</>,
-    proves: "Ready exports are validated, drafts are clearly marked, and claims match what was tested.",
+    title: "Export",
+    body: () => <>QuickBooks needs a type for <em>Payroll Clearing</em>. Pick one and the export unlocks: import files plus the change log, decision log and reconciliation in one ZIP.</>,
+    proves: "Nothing exports as ready until it is.",
     action: {
       label: "Set the type & export for QuickBooks",
       run: async (c) => {
@@ -231,7 +231,7 @@ export default function Tour({ step, onClose }: { step: StepId; onClose: () => v
       <div className="tour-progress" aria-hidden><span style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} /></div>
       <h3>{s.title}</h3>
       <p className="small">{s.body(c.view)}</p>
-      <p className="tour-proves small"><strong>What this proves:</strong> {s.proves}</p>
+      <p className="tour-proves small"><strong>Why it matters:</strong> {s.proves}</p>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         {s.action && (
           <button className={done ? "btn-ghost btn-sm" : "btn-sm"} disabled={!!c.busy} onClick={() => s.action!.run(c)}>

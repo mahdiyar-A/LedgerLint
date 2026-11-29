@@ -205,6 +205,8 @@ function InvestigationPanel({ inv, f }: { inv: Investigation; f: Finding }) {
       </div>
       {inv.error && <div className="callout callout-red small">Agent error: {inv.error} — deterministic fallback shown.</div>}
       <p style={{ margin: 0 }}>{inv.summary}</p>
+      <details className="agent-work">
+        <summary className="small">Show the agent's work ({inv.checks.length} check{inv.checks.length === 1 ? "" : "s"})</summary>
       {inv.checks.length > 0 && (
         <div className="table-wrap">
           <table className="table-compact">
@@ -226,6 +228,7 @@ function InvestigationPanel({ inv, f }: { inv: Investigation; f: Finding }) {
         <div><h4>Alternatives considered</h4>{inv.alternatives_considered.length ? <ul className="small">{inv.alternatives_considered.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p className="small muted">none</p>}</div>
         <div><h4>Missing evidence</h4>{inv.missing_evidence.length ? <ul className="small">{inv.missing_evidence.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p className="small muted">none</p>}</div>
       </div>
+      </details>
       {inv.options.length > 0 && (
         <>
           <h4>Options</h4>

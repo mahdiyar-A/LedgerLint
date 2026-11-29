@@ -65,11 +65,9 @@ export default function Workbench({
         <div className="wrap">
           <span className="brand"><BrandMark light /> LedgerLint</span>
           <div className="meta" aria-label="Session details">
-            <span className="badge" title={view.session_id}>Session {view.session_id.slice(0, 8)}</span>
             <span className="badge">{view.files.length} file{view.files.length === 1 ? "" : "s"} · {sheetCount} sheet{sheetCount === 1 ? "" : "s"}</span>
-            <span className="badge">Stage: {view.stage}</span>
             <span className={`badge ${view.ai.mode === "live" ? "b-cobalt" : ""}`} title={view.ai.note}>{aiLabel}</span>
-            {view.demo && <span className="badge b-amber">Synthetic demo</span>}
+            {view.demo && <span className="badge b-amber">Demo data</span>}
             {view.demo && !tourOpen && (
               <button className="btn-outline-light btn-sm" onClick={() => setTourOpen(true)}>Guided tour</button>
             )}

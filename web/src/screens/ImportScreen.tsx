@@ -61,7 +61,6 @@ export default function ImportScreen() {
           onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
         <p style={{ margin: "0 0 8px" }}>Drop CSV or XLSX exports here, or</p>
         <button className="btn-ghost" onClick={() => input.current?.click()} disabled={!!busy}>Add more files</button>
-        <p className="small muted" style={{ margin: "8px 0 0" }}>Synthetic data only. Nothing is stored on the server.</p>
       </div>
 
       <section className="section">

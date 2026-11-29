@@ -5,7 +5,6 @@ import { Ctx, type FindingFilter, type Runner, type StepId, type SessionCtx } fr
 import Landing from "./components/Landing";
 import Workbench from "./components/Workbench";
 import ErrorBanner from "./components/ErrorBanner";
-import Footer from "./components/Footer";
 import Tour, { readTourOpen, writeTourOpen } from "./components/Tour";
 
 const TOKEN_KEY = "ledgerlint.token";
@@ -205,7 +204,6 @@ export default function App() {
           />
         )}
       </main>
-      <Footer />
     </div>
   );
 }
