@@ -1,0 +1,35 @@
+Acct #,Acct Title,Class,Sub Class,Parent Acct,Status
+1000,Cash and Bank,Asset,Bank,,Active
+1010,Operating Chequing,Asset,Bank,1000,Active
+1200,Accounts Receivable,Asset,Receivable,,Active
+1400,Prepaid Expenses,Asset,Other Current Asset,,Active
+1500,Computer Equipment,Asset,Fixed Asset,,Active
+1510,Furniture and Fixtures,Asset,Fixed Asset,,Active
+1590,Accumulated Depreciation,Asset,Fixed Asset,,Active
+2000,Accounts Payable,Liability,Payable,,Active
+2100,GST/HST Payable,Liability,Other Current Liability,,Active
+2200,Payroll Liabilities,Liability,Other Current Liability,,Active
+2500,Equipment Loan,Liability,Long Term Liability,,Active
+3000,Owner's Equity,Equity,Capital,,Active
+3100,Retained Earnings,Equity,Retained Earnings,,Active
+4000,Design Revenue,Revenue,Sales,,Active
+4100,Consulting Revenue,Revenue,Sales,,Active
+4900,Interest Income,Revenue,Other Income,,Active
+5000,Subcontractors,Expense,Cost of Sales,,Active
+5100,Software Subscriptions,Expense,Operating,,Active
+5200,Rent Expense,Expense,Operating,,Active
+5300,Marketing,Expense,Operating,,Active
+5400,Utilities,Expense,Operating,,Active
+5500,Office Supplies,Expense,Operating,,Active
+5600,Bank Fees,Expense,Operating,,Active
+5800,Insurance,Expense,Operating,,Active
+5900,Telephone and Internet,Expense,Operating,,Active
+6010,Salaries and Wages,Expense,Payroll,,Active
+6020,Employer Payroll Contributions,Expense,Payroll,,Active
+6100,Travel,Expense,Operating,,Active
+6200,Meals and Entertainment,Expense,Operating,,Active
+6300,Repairs and Maintenance,Expense,Operating,,Active
+6400,Training and Development,Expense,Operating,,Active
+6800,Depreciation Expense,Expense,Operating,,Active
+6900,Interest Expense,Expense,Other Expense,,Active
+0420,Payroll Clearing,Clearing,,,Active

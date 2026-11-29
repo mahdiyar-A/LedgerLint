@@ -1,0 +1,6 @@
+# Runtime dependencies for the Vercel Python function (api/index.py) and local runs.
+fastapi==0.165.0
+python-multipart==0.0.32
+openpyxl==3.1.5
+anthropic==2.14.0
+httpx2==2.13.1

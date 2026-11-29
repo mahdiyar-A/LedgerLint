@@ -1,0 +1,38 @@
+Maple & Pine Studio Inc. (synthetic)
+Trial Balance as of 31 Dec 2026
+
+GL Code,Account,Ending Bal
+0420,Payroll Clearing,0.00
+1010,Operating Chequing,894104.24
+1200,Accounts Receivable,5000.00
+1500,Computer Equipment,50174.99
+1510,Furniture and Fixtures,18000.00
+1590,Accumulated Depreciation,-26400.00
+2000,Accounts Payable,-4000.00
+2100,GST/HST Payable,-161487.42
+2200,Payroll Liabilities,-40318.22
+2500,Equipment Loan,-25000.00
+3000,Owner's Equity,-60000.00
+3100,Retained Earnings,-30000.00
+4000,Design Revenue,-1924922.21
+4100,Consulting Revenue,-894094.38
+4900,Interest Income,-848.38
+5000,Subcontractors,244278.25
+5100,Software Subscriptions,40255.79
+5200,Rent Expense,114000.00
+5300,Marketing,32044.21
+5400,Utilities,8796.81
+5500,Office Supplies,13497.94
+5600,Bank Fees,417.52
+5700,Professional Fees,18000.00
+5800,Insurance,11422.00
+5900,Telephone and Internet,7690.03
+6010,Salaries and Wages,1541448.63
+6020,Employer Payroll Contributions,110984.30
+6100,Travel,20804.51
+6200,Meals and Entertainment,12868.14
+6300,Repairs and Maintenance,5462.51
+6400,Training and Development,4267.62
+6800,Depreciation Expense,11400.00
+6900,Interest Expense,2153.12
+Total,,-0.00

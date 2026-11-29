@@ -1,0 +1,251 @@
+Bill No,Vendor,Bill Date,Amount,Status
+B-2231,Hydro Ottawa Demo Utility,2026-01-28,418.50,Paid
+B-2238,Hydro Ottawa Demo Utility,2026-02-04,418.50,Paid
+B-2240,Northwind Studio Collective,2026-02-10,12500.00,Paid
+B-3002,Hydro Ottawa Demo Utility,2025-12-27,686.49,Paid
+B-3003,Brightwire Telecom,2025-12-31,701.41,Paid
+B-3004,Cloudline Software,2026-01-11,2733.68,Paid
+B-3005,Vectorlane Fonts,2026-01-04,223.19,Paid
+B-3006,Openframe Hosting,2026-01-11,573.49,Paid
+B-3007,Gridline Analytics SaaS,2026-01-13,390.73,Paid
+B-3008,Northwind Studio Collective,2025-12-28,8662.05,Paid
+B-3009,Northwind Studio Collective,2026-01-18,4846.11,Paid
+B-3010,Pixelforge Freelance,2025-12-29,7622.38,Paid
+B-3011,Northwind Studio Collective,2025-12-25,8527.95,Paid
+B-3012,Pixelforge Freelance,2026-01-05,7433.45,Paid
+B-3013,Trailhead Print Co.,2026-01-19,1045.19,Paid
+B-3014,Trailhead Print Co.,2026-01-06,1153.62,Paid
+B-3015,Paperleaf Office Supply,2026-01-23,77.79,Paid
+B-3016,Paperleaf Office Supply,2025-12-25,434.47,Paid
+B-3017,Paperleaf Office Supply,2025-12-25,85.46,Paid
+B-3018,Maplecart Couriers,2026-01-17,120.81,Paid
+B-3019,Maplecart Couriers,2026-01-02,53.03,Paid
+B-3020,Maplecart Couriers,2026-01-11,33.72,Paid
+B-3021,FixIt Facilities,2026-01-16,607.50,Paid
+B-3022,Shieldpoint Insurance,2026-01-04,2851.00,Paid
+B-3023,Hydro Ottawa Demo Utility,2026-02-03,778.47,Paid
+B-3024,Brightwire Telecom,2026-01-30,694.87,Paid
+B-3025,Cloudline Software,2026-02-04,2478.63,Paid
+B-3026,Vectorlane Fonts,2026-02-07,284.18,Paid
+B-3027,Openframe Hosting,2026-02-11,453.88,Paid
+B-3028,Gridline Analytics SaaS,2026-02-09,331.03,Paid
+B-3029,Northwind Studio Collective,2026-02-07,5074.84,Paid
+B-3030,Pixelforge Freelance,2026-01-28,7057.61,Paid
+B-3031,Pixelforge Freelance,2026-02-16,2572.98,Paid
+B-3032,Trailhead Print Co.,2026-02-02,1002.86,Paid
+B-3033,Trailhead Print Co.,2026-02-06,1392.35,Paid
+B-3034,Paperleaf Office Supply,2026-02-05,352.30,Paid
+B-3035,Paperleaf Office Supply,2026-02-06,267.80,Paid
+B-3036,Paperleaf Office Supply,2026-01-28,109.35,Paid
+B-3037,Paperleaf Office Supply,2026-01-28,249.45,Paid
+B-3038,Maplecart Couriers,2026-01-22,56.62,Paid
+B-3039,Maplecart Couriers,2026-02-04,101.78,Paid
+B-3040,Maplecart Couriers,2026-01-27,47.91,Paid
+B-3041,FixIt Facilities,2026-02-09,441.27,Paid
+B-3042,Ottawa Design Academy,2026-02-08,1543.15,Paid
+B-3043,Hydro Ottawa Demo Utility,2026-02-23,701.03,Paid
+B-3044,Brightwire Telecom,2026-02-26,694.98,Paid
+B-3045,Cloudline Software,2026-02-26,2880.70,Paid
+B-3046,Vectorlane Fonts,2026-03-09,247.70,Paid
+B-3047,Openframe Hosting,2026-03-04,501.44,Paid
+B-3048,Gridline Analytics SaaS,2026-03-08,337.43,Paid
+B-3049,Pixelforge Freelance,2026-03-11,5130.49,Paid
+B-3050,Northwind Studio Collective,2026-03-19,7567.33,Paid
+B-3051,Pixelforge Freelance,2026-03-02,3567.08,Paid
+B-3052,Pixelforge Freelance,2026-03-17,7548.74,Paid
+B-3053,Northwind Studio Collective,2026-03-02,3740.85,Paid
+B-3054,Expo Events Canada,2026-03-10,10848.00,Paid
+B-3055,Paperleaf Office Supply,2026-03-23,153.27,Paid
+B-3056,Paperleaf Office Supply,2026-03-16,377.93,Paid
+B-3057,Paperleaf Office Supply,2026-03-19,83.98,Paid
+B-3058,Paperleaf Office Supply,2026-03-19,94.10,Paid
+B-3059,Paperleaf Office Supply,2026-02-23,118.71,Paid
+B-3060,Maplecart Couriers,2026-03-03,76.60,Paid
+B-3061,Maplecart Couriers,2026-03-13,67.64,Paid
+B-3062,Maplecart Couriers,2026-03-21,69.72,Paid
+B-3063,Maplecart Couriers,2026-03-23,128.41,Paid
+B-3064,FixIt Facilities,2026-03-11,659.74,Paid
+B-3065,Paperleaf Office Supply,2026-03-04,3864.37,Paid
+B-3066,Hydro Ottawa Demo Utility,2026-03-27,817.15,Paid
+B-3067,Brightwire Telecom,2026-04-02,692.33,Paid
+B-3068,Cloudline Software,2026-04-08,2522.09,Paid
+B-3069,Vectorlane Fonts,2026-04-01,181.04,Paid
+B-3070,Openframe Hosting,2026-04-06,573.59,Paid
+B-3071,Gridline Analytics SaaS,2026-04-03,361.86,Paid
+B-3072,Northwind Studio Collective,2026-04-12,2300.19,Paid
+B-3073,Northwind Studio Collective,2026-04-06,4339.11,Paid
+B-3074,Northwind Studio Collective,2026-03-22,2309.61,Paid
+B-3075,Trailhead Print Co.,2026-04-16,1157.24,Paid
+B-3076,Trailhead Print Co.,2026-04-12,1086.66,Paid
+B-3077,Paperleaf Office Supply,2026-04-14,105.69,Paid
+B-3078,Paperleaf Office Supply,2026-03-20,216.47,Paid
+B-3079,Paperleaf Office Supply,2026-04-08,120.84,Paid
+B-3080,Maplecart Couriers,2026-04-03,75.25,Paid
+B-3081,Maplecart Couriers,2026-04-15,61.43,Paid
+B-3082,Maplecart Couriers,2026-04-06,33.97,Paid
+B-3083,Maplecart Couriers,2026-04-14,30.32,Paid
+B-3084,FixIt Facilities,2026-04-09,489.80,Paid
+B-3085,Shieldpoint Insurance,2026-04-07,2854.00,Paid
+B-3086,Hydro Ottawa Demo Utility,2026-04-27,817.50,Paid
+B-3087,Brightwire Telecom,2026-05-01,728.17,Paid
+B-3088,Cloudline Software,2026-05-07,2653.19,Paid
+B-3089,Vectorlane Fonts,2026-05-06,183.35,Paid
+B-3090,Openframe Hosting,2026-05-11,495.99,Paid
+B-3091,Gridline Analytics SaaS,2026-05-01,395.65,Paid
+B-3092,Northwind Studio Collective,2026-04-24,3842.32,Paid
+B-3093,Pixelforge Freelance,2026-05-01,7676.09,Paid
+B-3094,Northwind Studio Collective,2026-05-28,9655.43,Paid
+B-3095,Northwind Studio Collective,2026-05-09,9567.70,Paid
+B-3096,Trailhead Print Co.,2026-05-15,1151.94,Paid
+B-3097,Trailhead Print Co.,2026-04-29,1368.05,Paid
+B-3098,Paperleaf Office Supply,2026-05-11,448.98,Paid
+B-3099,Paperleaf Office Supply,2026-05-07,209.93,Paid
+B-3100,Paperleaf Office Supply,2026-05-23,216.79,Paid
+B-3101,Paperleaf Office Supply,2026-05-19,351.09,Paid
+B-3102,Paperleaf Office Supply,2026-05-10,90.11,Paid
+B-3103,Maplecart Couriers,2026-05-09,44.34,Paid
+B-3104,Maplecart Couriers,2026-05-20,62.94,Paid
+B-3105,FixIt Facilities,2026-05-08,479.17,Paid
+B-3106,Ottawa Design Academy,2026-05-10,892.25,Paid
+B-3107,Hydro Ottawa Demo Utility,2026-05-31,767.78,Paid
+B-3108,Brightwire Telecom,2026-06-01,775.04,Paid
+B-3109,Cloudline Software,2026-06-02,2723.02,Paid
+B-3110,Vectorlane Fonts,2026-06-08,274.56,Paid
+B-3111,Openframe Hosting,2026-06-02,448.10,Paid
+B-3112,Gridline Analytics SaaS,2026-06-06,384.53,Paid
+B-3113,Pixelforge Freelance,2026-05-26,2964.89,Paid
+B-3114,Pixelforge Freelance,2026-06-14,9462.30,Paid
+B-3115,Pixelforge Freelance,2026-06-03,7832.95,Paid
+B-3116,Trailhead Print Co.,2026-05-27,988.95,Paid
+B-3117,Trailhead Print Co.,2026-06-10,1401.29,Paid
+B-3118,Paperleaf Office Supply,2026-05-28,140.55,Paid
+B-3119,Paperleaf Office Supply,2026-05-31,156.52,Paid
+B-3120,Paperleaf Office Supply,2026-06-16,227.77,Paid
+B-3121,Paperleaf Office Supply,2026-06-06,125.54,Paid
+B-3122,Paperleaf Office Supply,2026-05-27,424.80,Paid
+B-3123,Maplecart Couriers,2026-06-03,30.20,Paid
+B-3124,Maplecart Couriers,2026-06-09,74.93,Paid
+B-3125,Maplecart Couriers,2026-05-31,46.84,Paid
+B-3126,Maplecart Couriers,2026-06-12,85.15,Paid
+B-3127,FixIt Facilities,2026-06-04,463.48,Paid
+B-3128,Hydro Ottawa Demo Utility,2026-06-26,692.58,Paid
+B-3129,Brightwire Telecom,2026-06-28,757.08,Paid
+B-3130,Cloudline Software,2026-07-03,2547.01,Paid
+B-3131,Vectorlane Fonts,2026-07-08,243.96,Paid
+B-3132,Openframe Hosting,2026-07-01,499.40,Paid
+B-3133,Gridline Analytics SaaS,2026-07-05,384.18,Paid
+B-3134,Northwind Studio Collective,2026-07-21,9986.33,Paid
+B-3135,Northwind Studio Collective,2026-07-17,4848.55,Paid
+B-3136,Northwind Studio Collective,2026-07-19,4253.47,Paid
+B-3137,Trailhead Print Co.,2026-07-12,999.18,Paid
+B-3138,Trailhead Print Co.,2026-07-06,1034.57,Paid
+B-3139,Paperleaf Office Supply,2026-07-07,112.29,Paid
+B-3140,Paperleaf Office Supply,2026-07-03,107.73,Paid
+B-3141,Paperleaf Office Supply,2026-07-22,382.35,Paid
+B-3142,Paperleaf Office Supply,2026-06-24,369.67,Paid
+B-3143,Maplecart Couriers,2026-07-02,48.56,Paid
+B-3144,Maplecart Couriers,2026-06-30,46.57,Paid
+B-3145,FixIt Facilities,2026-07-12,612.28,Paid
+B-3146,Shieldpoint Insurance,2026-07-06,2857.00,Paid
+B-3147,Hydro Ottawa Demo Utility,2026-07-26,626.26,Paid
+B-3148,Brightwire Telecom,2026-08-03,701.12,Paid
+B-3149,Cloudline Software,2026-08-05,2734.74,Paid
+B-3150,Vectorlane Fonts,2026-08-03,252.30,Paid
+B-3151,Openframe Hosting,2026-08-06,560.58,Paid
+B-3152,Gridline Analytics SaaS,2026-07-30,328.50,Paid
+B-3153,Northwind Studio Collective,2026-08-01,4210.53,Paid
+B-3154,Northwind Studio Collective,2026-08-08,2414.41,Paid
+B-3155,Pixelforge Freelance,2026-08-09,6183.63,Paid
+B-3156,Trailhead Print Co.,2026-08-02,1089.64,Paid
+B-3157,Trailhead Print Co.,2026-08-07,1109.78,Paid
+B-3158,Paperleaf Office Supply,2026-08-05,134.02,Paid
+B-3159,Paperleaf Office Supply,2026-08-10,82.63,Paid
+B-3160,Paperleaf Office Supply,2026-08-11,68.42,Paid
+B-3161,Paperleaf Office Supply,2026-08-20,152.34,Paid
+B-3162,Paperleaf Office Supply,2026-07-27,199.34,Paid
+B-3163,Maplecart Couriers,2026-08-11,109.59,Paid
+B-3164,Maplecart Couriers,2026-07-28,132.40,Paid
+B-3165,FixIt Facilities,2026-08-05,480.46,Paid
+B-3166,Paperleaf Office Supply,2026-08-05,5373.36,Paid
+B-3167,Hydro Ottawa Demo Utility,2026-08-29,645.84,Paid
+B-3168,Brightwire Telecom,2026-08-28,749.40,Paid
+B-3169,Cloudline Software,2026-09-03,2916.29,Paid
+B-3170,Vectorlane Fonts,2026-09-13,171.32,Paid
+B-3171,Openframe Hosting,2026-08-30,469.33,Paid
+B-3172,Gridline Analytics SaaS,2026-09-10,398.47,Paid
+B-3173,Northwind Studio Collective,2026-09-04,3814.88,Paid
+B-3174,Pixelforge Freelance,2026-09-05,3481.08,Paid
+B-3175,Pixelforge Freelance,2026-08-26,8748.53,Paid
+B-3176,Pixelforge Freelance,2026-09-21,6118.97,Paid
+B-3177,Trailhead Print Co.,2026-09-10,1225.27,Paid
+B-3178,Trailhead Print Co.,2026-09-05,1014.11,Paid
+B-3179,Paperleaf Office Supply,2026-08-28,240.53,Paid
+B-3180,Paperleaf Office Supply,2026-08-31,143.36,Paid
+B-3181,Paperleaf Office Supply,2026-09-01,372.75,Paid
+B-3182,Maplecart Couriers,2026-09-08,51.26,Paid
+B-3183,Maplecart Couriers,2026-09-22,120.55,Paid
+B-3184,FixIt Facilities,2026-08-31,446.53,Paid
+B-3185,Ottawa Design Academy,2026-09-03,805.35,Paid
+B-3186,Hydro Ottawa Demo Utility,2026-09-30,810.05,Paid
+B-3187,Brightwire Telecom,2026-09-30,715.38,Paid
+B-3188,Cloudline Software,2026-10-04,2855.07,Paid
+B-3189,Vectorlane Fonts,2026-09-30,183.51,Paid
+B-3190,Openframe Hosting,2026-10-07,583.81,Paid
+B-3191,Gridline Analytics SaaS,2026-10-10,380.87,Paid
+B-3192,Northwind Studio Collective,2026-10-05,10266.58,Paid
+B-3193,Pixelforge Freelance,2026-10-04,5490.01,Paid
+B-3194,Northwind Studio Collective,2026-09-25,3138.32,Paid
+B-3195,Trailhead Print Co.,2026-10-09,1144.71,Paid
+B-3196,Trailhead Print Co.,2026-09-29,1406.70,Paid
+B-3197,Paperleaf Office Supply,2026-10-13,93.81,Paid
+B-3198,Paperleaf Office Supply,2026-10-02,416.17,Paid
+B-3199,Paperleaf Office Supply,2026-09-29,184.56,Paid
+B-3200,Paperleaf Office Supply,2026-10-10,319.42,Paid
+B-3201,Paperleaf Office Supply,2026-10-10,230.33,Paid
+B-3202,Maplecart Couriers,2026-09-25,49.52,Paid
+B-3203,Maplecart Couriers,2026-09-30,157.58,Paid
+B-3204,FixIt Facilities,2026-10-08,682.45,Paid
+B-3205,Shieldpoint Insurance,2026-10-04,2860.00,Paid
+B-3206,Hydro Ottawa Demo Utility,2026-11-01,826.28,Paid
+B-3207,Brightwire Telecom,2026-11-01,757.87,Paid
+B-3208,Cloudline Software,2026-11-02,2643.00,Paid
+B-3209,Vectorlane Fonts,2026-11-10,232.68,Paid
+B-3210,Openframe Hosting,2026-11-03,548.49,Paid
+B-3211,Gridline Analytics SaaS,2026-11-05,401.84,Paid
+B-3212,Northwind Studio Collective,2026-11-14,3138.70,Paid
+B-3213,Pixelforge Freelance,2026-11-01,2252.37,Paid
+B-3214,Northwind Studio Collective,2026-11-07,3603.11,Paid
+B-3215,Northwind Studio Collective,2026-11-06,2376.51,Paid
+B-3216,Pixelforge Freelance,2026-11-07,2797.85,Paid
+B-3217,Trailhead Print Co.,2026-11-12,995.61,Paid
+B-3218,Trailhead Print Co.,2026-10-24,1341.57,Paid
+B-3219,Paperleaf Office Supply,2026-11-11,231.89,Paid
+B-3220,Paperleaf Office Supply,2026-11-06,120.47,Paid
+B-3221,Paperleaf Office Supply,2026-11-05,436.56,Paid
+B-3222,Paperleaf Office Supply,2026-11-24,250.48,Paid
+B-3223,Paperleaf Office Supply,2026-11-04,81.87,Paid
+B-3224,Maplecart Couriers,2026-11-08,89.80,Paid
+B-3225,Maplecart Couriers,2026-11-13,28.59,Paid
+B-3226,Maplecart Couriers,2026-11-16,92.26,Paid
+B-3227,FixIt Facilities,2026-11-10,341.25,Paid
+B-3228,Ottawa Design Academy,2026-10-28,1581.66,Paid
+B-3229,Hydro Ottawa Demo Utility,2026-12-01,825.17,Paid
+B-3230,Brightwire Telecom,2026-11-29,722.07,Paid
+B-3231,Cloudline Software,2026-12-04,2378.27,Paid
+B-3232,Vectorlane Fonts,2026-12-04,242.57,Paid
+B-3233,Openframe Hosting,2026-12-05,476.51,Paid
+B-3234,Gridline Analytics SaaS,2026-12-10,367.94,Paid
+B-3235,Pixelforge Freelance,2026-12-14,3269.76,Paid
+B-3236,Northwind Studio Collective,2026-12-24,8264.67,Paid
+B-3237,Pixelforge Freelance,2026-12-21,5303.72,Paid
+B-3238,Trailhead Print Co.,2026-12-01,1010.75,Paid
+B-3239,Trailhead Print Co.,2026-11-30,1241.89,Paid
+B-3240,Paperleaf Office Supply,2026-12-22,127.25,Paid
+B-3241,Paperleaf Office Supply,2026-12-02,153.68,Paid
+B-3242,Paperleaf Office Supply,2026-12-08,79.41,Paid
+B-3243,Paperleaf Office Supply,2026-12-09,325.84,Paid
+B-3244,Maplecart Couriers,2026-12-21,39.48,Paid
+B-3245,Maplecart Couriers,2026-12-04,59.39,Paid
+B-3246,Maplecart Couriers,2026-12-15,40.42,Paid
+B-3247,Maplecart Couriers,2026-11-27,108.84,Paid
+B-3248,FixIt Facilities,2026-12-10,468.71,Paid
