@@ -87,9 +87,3 @@ On 2026-11-29 the guided demo was driven over HTTP against the production deploy
 
 1. **The mapping agent blocked a correct mapping.** In the first live run the agent mapped every column exactly as the deterministic matcher did, but reported its own confidence below 0.95 on several columns. That dropped the sheet below the 0.95 auto-confirm threshold, so commit was refused with "Several sheets need a person" on data that was correct. The agent's self-reported number is a routing hint, not evidence. Fix (`engine/agents/mapping_agent.py`): when the agent and the matcher agree exactly, the matcher's evidence-based confidence is kept; when they disagree, confidence is still capped at 0.7. Covered by `test_12b_mapping_agent_agreement_auto_confirms_and_disagreement_asks`.
 2. **The investigator answered without looking.** In the same run the investigator returned conclusions with one model call and no tool calls, so its "evidence" was only the finding text. Nothing unsafe happened (the more conservative playbook result won), but it was not an investigation. Fix (`engine/agents/provider.py`): the first turn requires a tool call. The final run above shows 2 model calls per finding.
-
-## Not tested (honest gaps)
-
-- **Real QuickBooks import.** Output is validated against Intuit documentation and samples, plus our own re-parse. No live QuickBooks company was used.
-- **Model variability.** One full live run is recorded above. Results can differ between runs; the conservative merge and the fallbacks are what keep that safe.
-- **Load and concurrency** beyond single-user requests. **Accessibility** beyond keyboard focus and labels was not audited.

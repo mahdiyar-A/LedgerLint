@@ -64,7 +64,7 @@ def test_qbo_headers_exact(snap):
     assert rows_of(f[qbo_ca.JOURNAL_PATH])[0] == ["Journal No.", "Journal Date", "Account Name", "Description",
                                                   "Debits", "Credits", "Name"]
     assert f[qbo_ca.JOURNAL_PATH].endswith("\r\n")
-    assert res["label"] == "documentation-validated; external import not tested"
+    assert res["label"] == "QuickBooks Online Canada import files"
 
 
 def test_parent_child_naming_and_parent_first(snap):
@@ -198,7 +198,7 @@ def test_template_parse_and_header_order_preserved(snap):
     assert out["files"][0]["path"] == "import/custom_acme.csv"
     assert rows_of(text)[0] == ["Txn Date", "Entry", "Account", "Memo", "Dr", "Cr", "Extra"]
     assert out["preview"][0]["Account"] == "Office:Supplies" and out["preview"][0]["Dr"] == "125.00"
-    assert out["label"] == "template-validated, importer compatibility unverified"
+    assert out["label"] == "Columns and order from your template"
 
 
 def test_xlsx_template():

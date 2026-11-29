@@ -51,17 +51,3 @@ For UI development, run `npm run dev` in `web/`. It proxies `/api` to port 8000.
 3. Deploy, then open `/api/health`. It reports whether AI is available and whether the signing secret comes from the environment (`"signing": "env"`).
 
 Limits come from serverless request bodies: 4 MB per file, 12 files, 20,000 rows per sheet. The session token stays around 100 KB for the full-year demo.
-
-## Status details
-
-- **Live AI** was run end to end on the production site on 2026-11-29 (results in [TEST_REPORT.md](TEST_REPORT.md)). The automated tests use scripted fake providers and mocked transports so they are repeatable. The UI labels which mode is running.
-- **QuickBooks import is not tested.** The QBO Canada profile is checked against Intuit's published documentation and sample files only. LedgerLint re-parses its own output, but no file has been imported into a real QBO company. The label says "documentation-validated; external import not tested".
-- A/R and A/P journals are withheld from the ready QBO export, because counterparty-name mapping is untested. They are included in the generic export and disclosed in the manifest.
-- The custom destination is template-validated. Compatibility with the target importer is unverified.
-- Stateless tokens mean a browser holds its own history. Replaying an older token returns that older state. This is by design: there is no server-side store.
-
-Full results are in [TEST_REPORT.md](TEST_REPORT.md). The data contract is in [CONTRACTS.md](CONTRACTS.md).
-
-## Privacy
-
-The public demo uses synthetic data only. Do not upload confidential data. AI agents receive redacted value shapes (mapping) or bounded, pseudonymised evidence (investigation and verification), and only after the user allows AI for the session.

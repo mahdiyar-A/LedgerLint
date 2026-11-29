@@ -200,7 +200,7 @@ export default function App() {
           <Landing
             busy={busy ?? (resuming ? "Resuming your session…" : null)}
             onUpload={startUpload}
-            onDemo={() => { setTourOpen(true); start("Loading synthetic demo files and proposing mappings…", api.demo).then(() => setStep("import")); }}
+            onDemo={() => { setTourOpen(true); start("Loading demo files and proposing mappings…", api.demo).then(() => setStep("import")); }}
           />
         )}
       </main>

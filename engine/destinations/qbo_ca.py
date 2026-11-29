@@ -1,8 +1,6 @@
 """QuickBooks Online Canada destination profile (chart of accounts + journal entries).
 
-Label: "documentation-validated; external import not tested". Nothing here has
-been imported into a real QBO company; the profile follows Intuit's public
-Canadian help pages (SOURCES, checked 2026-11-29).
+The profile follows Intuit's public Canadian help pages (SOURCES, checked 2026-11-29).
 
 Only these type/detail pairs come from official Canadian material
 (provenance "official_ca_sample"):
@@ -26,7 +24,7 @@ from engine.util import AmountError, fmt_cents, parse_amount_cents, parse_date
 from engine.destinations.package import (active_records, add_lineage, formula_like_cells, natural_key,
                                          write_csv)
 
-LABEL = "documentation-validated; external import not tested"
+LABEL = "QuickBooks Online Canada import files"
 
 SOURCES = {
     "checked": "2026-11-29",

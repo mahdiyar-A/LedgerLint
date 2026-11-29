@@ -5,7 +5,7 @@ from engine.util import fmt_cents
 from engine.destinations.package import (active_records, add_lineage, formula_like_cells, natural_key,
                                          src_cells, write_csv)
 
-LABEL = "canonical generic CSV (LedgerLint data contract v1); not a specific importer format"
+LABEL = "Generic canonical CSV (LedgerLint data contract v1)"
 
 ACCOUNT_HEADER = ["rid", "account_id", "name", "category", "category_raw", "subtype", "parent_id", "active",
                   "source_file", "source_row"]

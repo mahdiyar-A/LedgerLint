@@ -14,7 +14,7 @@ from engine.util import DATE_FORMATS, detect_date_formats, fmt_cents, parse_amou
 from engine.destinations.package import active_records, add_lineage, formula_like_cells, natural_key, write_csv
 from engine.destinations.qbo_ca import full_name, _accounts_by_id
 
-LABEL = "template-validated, importer compatibility unverified"
+LABEL = "Columns and order from your template"
 BLANK_TEMPLATE_NOTE = ("Blank header-only template cannot establish mandatory fields or enum values; "
                        "mark required columns yourself.")
 

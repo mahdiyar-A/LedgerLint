@@ -397,7 +397,7 @@ def test_16_custom_unseen_template(s):
     data = z.read(next(n for n in z.namelist() if n.startswith("import/custom_"))).decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(data)))
     assert rows and sum(int(round(float(r["Net Amount"]) * 100)) for r in rows) == 0
-    assert j["manifest"]["label"] == "template-validated, importer compatibility unverified"
+    assert j["manifest"]["label"] == "Columns and order from your template"
 
 
 # 17 ---------------------------------------------------------------------------------------------
