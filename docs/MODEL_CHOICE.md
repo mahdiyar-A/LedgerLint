@@ -36,4 +36,4 @@ Why these open-weight picks (research on 2026-11-29: OpenRouter models API, endp
 - GLM models default to heavy reasoning, which is why effort is set to low.
 - License terms for GLM and Qwen were not confirmed on their model cards. Check them before commercial use. DeepSeek's MIT license is confirmed.
 - Some benchmark figures in the comparison write-ups are third-party and were not reproduced.
-- **None of these models has been called from this codebase yet** (no key was available). The adapters are tested against mocked transports, and the agent logic against scripted fake providers.
+- The open-weight defaults were called live on the production site on 2026-11-29 (results in `docs/TEST_REPORT.md`). Two behaviours showed up only live and were fixed: the mapping model under-reports its confidence, and the investigator would answer without calling a tool unless the first turn requires one. The Anthropic adapter is tested against mocked transports only.

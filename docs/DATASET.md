@@ -64,3 +64,7 @@ Neither the engine nor the agents ever read `truth.json`; only the tests do. On 
 | S15 | round, undocumented entry on 2026-12-31 | A05 | needs a person (AS 2401.61) |
 
 To regenerate: `python fixtures/generate.py`.
+
+## External test data
+
+`tests/data/external/zerabooks/` holds unchanged copies of the ZeraBooks General Ledger CSV Spec samples (CC BY 4.0; licence and attribution in that folder): six clean companies with opening and closing trial balances, and 17 deliberately broken sets with an `expected.json`. They are used only by `tests/test_external.py` and are not deployed. Results are in `docs/TEST_REPORT.md`.
