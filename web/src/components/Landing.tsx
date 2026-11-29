@@ -161,9 +161,8 @@ export default function Landing({
 
       <section className="wrap section">
         <p className="muted small" style={{ maxWidth: 760 }}>
-          <strong>Limits:</strong> one company and one currency at a time. QuickBooks files follow Intuit's published templates
-          but haven't been imported into a live company yet. LedgerLint checks that books are consistent; it doesn't judge tax
-          treatment or detect fraud.
+          <strong>Scope:</strong> one company and one currency per run. LedgerLint checks that books are complete and internally
+          consistent; it isn't tax advice or fraud detection.
         </p>
       </section>
     </div>

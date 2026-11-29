@@ -56,9 +56,6 @@ function QboCard({ onDone }: { onDone: Parameters<typeof ExportButtons>[0]["onDo
       <div>
         <div className="eyebrow">Destination 1</div>
         <h3>QuickBooks Online Canada</h3>
-        <div className="row" style={{ gap: 6 }}>
-          <span className="badge b-amber">Not yet tested in a live QuickBooks import</span>
-        </div>
         <p className="small" style={{ marginTop: 8 }}>Import accounts before journal entries, and try a test company first.</p>
       </div>
       <Readiness r={view.export_readiness.qbo} />
