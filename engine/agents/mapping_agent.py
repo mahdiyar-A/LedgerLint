@@ -88,13 +88,17 @@ def propose_with_agent(sheet: dict, det: dict) -> dict:
                 fmap[h] = f
                 conf[h] = float(c)
             agreed = rt == det["record_type"] and fmap == det["field_map"]
+            if agreed:
+                # Two independent methods agree: keep the matcher's evidence-based confidence (the agent's
+                # self-reported number is a routing hint and must not demote an agreed mapping).
+                conf = {h: max(conf.get(h, 0.0), det["confidence"].get(h, 0.0)) for h in fmap}
             # disagreement: never auto-confirm; cap confidences below threshold where they differ
             if not agreed:
                 for h in conf:
                     if det["field_map"].get(h) != fmap.get(h):
                         conf[h] = min(conf[h], 0.7)
             ok, _ = required_ok(rt, set(fmap.values())) if rt != "ignore" else (True, [])
-            prop = {"record_type": rt, "record_type_confidence": (0.97 if agreed else 0.7) if ok else 0.4, "field_map": fmap, "confidence": conf,
+            prop = {"record_type": rt, "record_type_confidence": (max(0.97, det.get("record_type_confidence", 0)) if agreed else 0.7) if ok else 0.4, "field_map": fmap, "confidence": conf,
                     "needs": [] if agreed else [f"Mapping agent and deterministic matcher disagree; review highlighted columns. Agent notes: {d.get('notes', '')[:200]}"],
                     "source": "agent:mapping",
                     "agent": {"mode": "live", "model": provider.model, "notes": d.get("notes", "")[:300], "agreed_with_deterministic": agreed,

@@ -447,3 +447,29 @@ def test_18_tampered_foreign_and_expired_tokens_are_denied(s, client, monkeypatc
     expired = SEAL.seal(st_)
     r = client.post("/api/view", json={"token": expired})
     assert r.status_code == 401 and r.json()["detail"]["code"] == "TOKEN_EXPIRED"
+
+
+def test_12b_mapping_agent_agreement_auto_confirms_and_disagreement_asks(s, monkeypatch):
+    """Found in production: an agreeing live mapping agent reported confidences < 0.95 and demoted every sheet to
+    'needs confirmation'. Agreement must keep the matcher's confidence; disagreement must still ask a person."""
+    from engine import mapping as M
+    from engine.agents.mapping_agent import propose_with_agent
+    s.demo()
+    st = _state(s)
+    f = next(f for f in st["files"] if f["name"].startswith("01_chart"))
+    sh = f["sheets"][0]
+    det = M.propose_deterministic(sh, f["name"])
+    agree = {"record_type": det["record_type"], "notes": "", "mappings": [{"header": h, "field": v, "confidence": 0.8} for h, v in det["field_map"].items()]}
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake-key-for-tests")
+    P.set_test_provider("mapping", Scripted(final=agree))
+    prop = propose_with_agent(sh, det)
+    assert prop["agent"]["agreed_with_deterministic"] is True
+    assert M.proposal_to_recipe(sh, prop, "CAD")["confirmed"] is True
+    (h0, f0), (h1, f1) = list(det["field_map"].items())[:2]
+    disagree = {**agree, "mappings": [{"header": h0, "field": f1, "confidence": 0.99}, {"header": h1, "field": f0, "confidence": 0.99}] + agree["mappings"][2:]}
+    P.set_test_provider("mapping", Scripted(final=disagree))
+    prop = propose_with_agent(sh, det)
+    assert prop["agent"]["agreed_with_deterministic"] is False
+    assert prop["confidence"][h0] <= 0.7
+    assert M.proposal_to_recipe(sh, prop, "CAD")["confirmed"] is False
+    P.set_test_provider("mapping", None)

@@ -129,32 +129,58 @@ def remove_file(state, file_id):
     invalidate_downstream(state, "file removed")
 
 
+MAPPING_DEADLINE_S = 20
+
+
+def _agent_proposals(jobs):
+    """Run the mapping agent on every sheet in parallel; a sheet past the deadline keeps its deterministic proposal."""
+    out = {}
+    ex = ThreadPoolExecutor(max_workers=8)
+    try:
+        futs = {ex.submit(propose_with_agent, sh, det): sh["sheet_id"] for sh, det in jobs}
+        done, not_done = wait(futs, timeout=MAPPING_DEADLINE_S)
+        for fu in done:
+            try:
+                out[futs[fu]] = fu.result()
+            except Exception as e:
+                out[futs[fu]] = {"_error": f"agent error: {type(e).__name__}"}
+        for fu in not_done:
+            out[futs[fu]] = {"_error": "mapping agent exceeded the time budget"}
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    return out
+
+
 def propose(state, sheet_ids=None):
     use_ai = ai_on(state)
+    jobs = []
     for f in state["files"]:
         for sh in f["sheets"]:
-            if sheet_ids is not None and sh["sheet_id"] not in sheet_ids:
-                continue
-            det = M.propose_deterministic(sh, f["name"])
-            prop = propose_with_agent(sh, det) if use_ai else det
-            state["mapping_proposals"][sh["sheet_id"]] = prop
-            recipe = M.proposal_to_recipe(sh, prop, state["settings"]["currency"])
-            if prop.get("source") == "agent:mapping" and not (prop.get("agent") or {}).get("agreed_with_deterministic"):
-                recipe["confirmed"] = False
-            state["recipes"][sh["sheet_id"]] = recipe
-            v = M.validate_recipe(sh, recipe)
-            if not v["ok"]:
-                recipe["confirmed"] = False
-            state["validations"][sh["sheet_id"]] = v
-            ag = prop.get("agent") or {}
-            decide(state, "INPUT_MAPPING", "agent:mapping" if ag.get("mode") == "live" else "system", ag.get("model") or "deterministic",
-                   sh["sheet_id"], "auto_confirmed" if recipe["confirmed"] else "needs_confirmation",
-                   f"{f['name']} / {sh['name']}: proposed {prop['record_type']} with {len(prop['field_map'])} mapped column(s)"
-                   + ("; auto-confirmed (all confidences ≥ 0.95, nothing ambiguous)" if recipe["confirmed"] else f"; needs a person: {'; '.join(prop.get('needs') or ['validation incomplete'])}"),
-                   confidence=min(list(prop["confidence"].values()) + [prop["record_type_confidence"]]) if prop["confidence"] else prop["record_type_confidence"],
-                   alternatives=[k for k in M.RECORD_TYPES if k != prop["record_type"]][:3],
-                   policy_verdict="allowed" if recipe["confirmed"] else "requires_approval",
-                   reasons=["THRESHOLD_0.95_MET" if recipe["confirmed"] else "BELOW_THRESHOLD_OR_AMBIGUOUS"] + (["AGENT_DETERMINISTIC_DISAGREE"] if ag.get("agreed_with_deterministic") is False else []))
+            if sheet_ids is None or sh["sheet_id"] in sheet_ids:
+                jobs.append((f, sh, M.propose_deterministic(sh, f["name"])))
+    agent = _agent_proposals([(sh, det) for _, sh, det in jobs]) if use_ai else {}
+    for f, sh, det in jobs:
+        prop = agent.get(sh["sheet_id"], det) if use_ai else det
+        if "_error" in prop:
+            prop = {**det, "agent": {"mode": "fallback", "model": "", "notes": prop["_error"] + "; deterministic proposal shown", "agreed_with_deterministic": None}}
+        state["mapping_proposals"][sh["sheet_id"]] = prop
+        recipe = M.proposal_to_recipe(sh, prop, state["settings"]["currency"])
+        if prop.get("source") == "agent:mapping" and not (prop.get("agent") or {}).get("agreed_with_deterministic"):
+            recipe["confirmed"] = False
+        state["recipes"][sh["sheet_id"]] = recipe
+        v = M.validate_recipe(sh, recipe)
+        if not v["ok"]:
+            recipe["confirmed"] = False
+        state["validations"][sh["sheet_id"]] = v
+        ag = prop.get("agent") or {}
+        decide(state, "INPUT_MAPPING", "agent:mapping" if ag.get("mode") == "live" else "system", ag.get("model") or "deterministic",
+               sh["sheet_id"], "auto_confirmed" if recipe["confirmed"] else "needs_confirmation",
+               f"{f['name']} / {sh['name']}: proposed {prop['record_type']} with {len(prop['field_map'])} mapped column(s)"
+               + ("; auto-confirmed (all confidences ≥ 0.95, nothing ambiguous)" if recipe["confirmed"] else f"; needs a person: {'; '.join(prop.get('needs') or ['validation incomplete'])}"),
+               confidence=min(list(prop["confidence"].values()) + [prop["record_type_confidence"]]) if prop["confidence"] else prop["record_type_confidence"],
+               alternatives=[k for k in M.RECORD_TYPES if k != prop["record_type"]][:3],
+               policy_verdict="allowed" if recipe["confirmed"] else "requires_approval",
+               reasons=["THRESHOLD_0.95_MET" if recipe["confirmed"] else "BELOW_THRESHOLD_OR_AMBIGUOUS"] + (["AGENT_DETERMINISTIC_DISAGREE"] if ag.get("agreed_with_deterministic") is False else []))
 
 
 def update_recipe(state, sheet_id, recipe):
