@@ -179,6 +179,7 @@ def test_openai_compatible_adapter_tool_loop_over_mock_transport():
                                        lambda n, a: (calls.append((n, a)) or json.dumps({"rows": []}), ["r1"]), {"type": "object"}, max_steps=6)
     assert final == {"ok": True} and calls == [("lookup_journal", {"journal_id": "J-1"})] and transcript[0]["evidence"] == ["r1"]
     assert sent[0]["response_format"]["type"] == "json_schema" and sent[0]["provider"] == {"require_parameters": True}
+    assert sent[0]["tool_choice"] == "required" and sent[1]["tool_choice"] == "auto"  # must check evidence before concluding
     assert sent[1]["messages"][-1] == {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"rows": []})}
 
 
@@ -207,6 +208,7 @@ def test_anthropic_adapter_parses_tool_use_then_structured_answer(monkeypatch):
     assert final["classification"] == "NEEDS_HUMAN_JUDGMENT" and transcript[0]["tool"] == "tb_compare"
     assert seen[0]["model"] == "claude-sonnet-5-5" and seen[0]["tools"][0]["strict"] is True
     assert seen[0]["output_config"]["format"]["type"] == "json_schema"
+    assert seen[0]["tool_choice"] == {"type": "any"} and seen[1]["tool_choice"] == {"type": "auto"}
     assert seen[1]["messages"][-1]["content"][0]["type"] == "tool_result"
 
 

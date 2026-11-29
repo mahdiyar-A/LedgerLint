@@ -97,7 +97,7 @@ class Provider:
     def structured(self, system: str, user: str, schema: dict, max_tokens: int = 2000) -> dict:
         raise NotImplementedError
 
-    def tool_loop(self, system: str, user: str, tools: list[dict], execute, final_schema: dict, max_steps: int = 6) -> tuple[dict, list]:
+    def tool_loop(self, system: str, user: str, tools: list[dict], execute, final_schema: dict, max_steps: int = 6, min_tools: int = 1) -> tuple[dict, list]:
         """Run a bounded tool loop. `execute(name, args) -> (result_json_str, evidence_list)`.
         Returns (final_json, transcript of tool calls)."""
         raise NotImplementedError
@@ -148,12 +148,14 @@ class AnthropicProvider(Provider):
         except json.JSONDecodeError:
             raise ProviderError("invalid JSON")
 
-    def tool_loop(self, system, user, tools, execute, final_schema, max_steps=6):
+    def tool_loop(self, system, user, tools, execute, final_schema, max_steps=6, min_tools=1):
         atools = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"], "strict": True} for t in tools]
         messages = [{"role": "user", "content": user}]
         transcript = []
-        for _ in range(max_steps + 1):
-            resp = self._create(max_tokens=3000, system=system, tools=atools, messages=messages,
+        for step in range(max_steps + 1):
+            # The first turn must call a tool: the investigator checks evidence itself before it may conclude.
+            choice = {"type": "any"} if step == 0 and min_tools else {"type": "auto"}
+            resp = self._create(max_tokens=3000, system=system, tools=atools, messages=messages, tool_choice=choice,
                                 output_config={"format": {"type": "json_schema", "schema": final_schema}, "effort": "low"})
             uses = [b for b in resp.content if b.type == "tool_use"]
             if resp.stop_reason != "tool_use" or not uses:
@@ -249,12 +251,14 @@ class OpenAICompatProvider(Provider):
         except json.JSONDecodeError:
             raise ProviderError("invalid JSON")
 
-    def tool_loop(self, system, user, tools, execute, final_schema, max_steps=6):
+    def tool_loop(self, system, user, tools, execute, final_schema, max_steps=6, min_tools=1):
         otools = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["parameters"]}} for t in tools]
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         transcript = []
-        for _ in range(max_steps + 1):
-            msg = self._post({"max_tokens": 3000, "messages": messages, "tools": otools, "tool_choice": "auto",
+        for step in range(max_steps + 1):
+            # The first turn must call a tool: the investigator checks evidence itself before it may conclude.
+            choice = "required" if step == 0 and min_tools else "auto"
+            msg = self._post({"max_tokens": 3000, "messages": messages, "tools": otools, "tool_choice": choice,
                               "response_format": {"type": "json_schema", "json_schema": {"name": "conclusion", "strict": True, "schema": final_schema}}})
             calls = msg.get("tool_calls") or []
             if not calls:
