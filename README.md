@@ -37,8 +37,18 @@ These hide among thousands of rows. Finding them takes hours or days, and fixing
 - **Your money never changes without you.** The AI investigates and recommends. Only you can approve a change.
 - **It refuses unsafe shortcuts.** Changing amounts, deleting records or forcing a balance to fit is blocked for everyone.
 - **When it's unsure, it asks.** Unclear data or missing evidence goes to you instead of being guessed.
+- **Every recommendation has a confidence score.** Anything below the bar goes to you.
+- **If an AI step fails, nothing changes.** LedgerLint falls back to its rule-based checks.
 - **Everything can be undone.** Each change is recorded with who approved it and why, and can be reversed in one click.
 - **The totals are proven.** Before you export, LedgerLint shows that the corrected books match the originals, except for the changes you approved.
+
+## Responsible AI by design
+
+- **AI where judgment helps, rules where math matters.** Balances, totals and checks are calculated by fixed rules. AI is used to read unfamiliar files and weigh evidence.
+- **AI can read, never write.** Agents only see what they need and can't change a single record.
+- **A second opinion on every fix.** An independent agent reviews each proposed change before you see it.
+- **People have the final say.** You approve every change that matters and can undo it at any time.
+- **Every decision is labeled.** The log shows which decisions were automated and which were made by a person, with the reason and evidence.
 
 ## How it works
 
