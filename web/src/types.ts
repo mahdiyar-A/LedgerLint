@@ -19,6 +19,7 @@ export interface Recipe {
   ignored: Record<string, string>;
   date_format: string | null;
   sign_convention: SignConvention | string | null;
+  tb_role?: "closing" | "opening" | "interim" | string;
   currency: string;
   confirmed: boolean;
   source: string;

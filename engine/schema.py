@@ -19,9 +19,10 @@ FIELDS: dict[str, dict[str, tuple[str, list[str]]]] = {
         "account_id": ("id", ["account id", "account number", "account no", "acct", "acct #", "acct no", "acct number", "gl account", "gl code", "account code", "number", "code", "no", "acct id"]),
         "name": ("text", ["account name", "name", "acct title", "account title", "title", "description", "account description", "acct name"]),
         "category": ("enum", ["type", "account type", "class", "category", "classification", "acct type", "group", "account class"]),
-        "subtype": ("text", ["subtype", "sub type", "sub class", "subclass", "detail type", "sub category", "subcategory", "detail"]),
+        "subtype": ("text", ["subtype", "sub type", "sub class", "subclass", "detail type", "sub category", "subcategory", "detail", "account subtype", "account sub type", "account detail type"]),
         "parent_id": ("id", ["parent", "parent account", "parent id", "parent acct", "parent number", "rollup", "parent code"]),
         "active": ("bool", ["active", "is active", "status", "enabled"]),
+        "normal_balance": ("enum", ["normal balance", "normal side", "balance side", "dr cr", "natural balance"]),
     },
     "journal_line": {
         "journal_id": ("id", ["journal id", "journal no", "journal number", "journal", "entry", "entry id", "entry no", "je", "je no", "je #", "doc no", "document no", "doc number", "transaction id", "txn id", "voucher", "reference no", "ref no", "batch"]),
@@ -34,6 +35,11 @@ FIELDS: dict[str, dict[str, tuple[str, list[str]]]] = {
         "description": ("text", ["description", "memo", "narration", "details", "line description", "comment", "text", "particulars"]),
         "party": ("text", ["party", "name", "vendor", "customer", "payee", "counterparty", "supplier", "contact"]),
         "currency": ("text", ["currency", "ccy", "curr"]),
+        # informational columns that real GL exports carry; mapping them keeps them out of the wrong field
+        "account_name": ("text", ["account name", "account title", "account description", "acct name", "gl account name"]),
+        "reference": ("text", ["reference", "ref", "source document", "doc ref", "cheque no", "check no", "num"]),
+        "source": ("text", ["source", "source type", "origin", "module", "transaction type", "txn type"]),
+        "entry_type": ("enum", ["entry type", "journal type", "je type", "adjusting", "entry class"]),
     },
     "trial_balance": {
         "account_id": ("id", ["account", "account id", "account number", "acct", "acct no", "gl account", "gl code", "account code", "code", "acct #"]),

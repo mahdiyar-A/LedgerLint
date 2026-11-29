@@ -163,6 +163,15 @@ function SheetCard({ sheet, fileName }: { sheet: Sheet; fileName: string }) {
               </select>
             </label>
           )}
+          {r.record_type === "trial_balance" && (
+            <label className="field">Trial balance role
+              <select value={r.tb_role ?? "closing"} onChange={(e) => upd({ tb_role: e.target.value })}>
+                <option value="closing">closing (reconciled against the ledger)</option>
+                <option value="opening">opening (balances before the first entry)</option>
+                <option value="interim">interim (kept, not reconciled)</option>
+              </select>
+            </label>
+          )}
           <label className="field">Currency
             <input type="text" style={{ width: 70 }} value={r.currency ?? ""} onChange={(e) => upd({ currency: e.target.value.toUpperCase() })} />
           </label>

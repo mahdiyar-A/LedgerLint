@@ -158,9 +158,14 @@ def propose(state, sheet_ids=None):
         for sh in f["sheets"]:
             if sheet_ids is None or sh["sheet_id"] in sheet_ids:
                 jobs.append((f, sh, M.propose_deterministic(sh, f["name"])))
+    M.assign_tb_roles([(f["name"], sh, det) for f, sh, det in jobs if det["record_type"] == "trial_balance"])
     agent = _agent_proposals([(sh, det) for _, sh, det in jobs]) if use_ai else {}
     for f, sh, det in jobs:
         prop = agent.get(sh["sheet_id"], det) if use_ai else det
+        if prop is not det and det.get("tb_role") and prop.get("record_type") == "trial_balance":
+            prop["tb_role"] = det["tb_role"]
+            if any("Several trial balances" in n for n in det.get("needs", [])):
+                prop.setdefault("needs", []).extend(n for n in det["needs"] if "Several trial balances" in n)
         if "_error" in prop:
             prop = {**det, "agent": {"mode": "fallback", "model": "", "notes": prop["_error"] + "; deterministic proposal shown", "agreed_with_deterministic": None}}
         state["mapping_proposals"][sh["sheet_id"]] = prop
@@ -185,8 +190,14 @@ def propose(state, sheet_ids=None):
 
 def update_recipe(state, sheet_id, recipe):
     f, sh = _sheet(state, sheet_id)
-    allowed = {"record_type", "header_row", "field_map", "ignored", "date_format", "sign_convention", "currency", "confirmed"}
+    allowed = {"record_type", "header_row", "field_map", "ignored", "date_format", "sign_convention", "currency", "confirmed", "tb_role"}
     r = {k: v for k, v in (recipe or {}).items() if k in allowed}
+    if r.get("record_type") == "trial_balance":
+        r["tb_role"] = r.get("tb_role") or "closing"
+        if r["tb_role"] not in ("closing", "opening", "interim"):
+            raise SessionError("BAD_RECIPE", "tb_role must be closing, opening or interim", 422)
+    else:
+        r.pop("tb_role", None)
     hr = int(r.get("header_row", sh["header_row"]))
     if hr != sh["header_row"]:
         if not 0 <= hr < min(len(sh["rows"]), 30):
@@ -570,7 +581,13 @@ def update_settings(state, s):
             if v:
                 if not re.fullmatch(r"[A-Za-z]{3}", v):
                     raise SessionError("BAD_CURRENCY", "currency must be a 3-letter ISO code", 422)
+                old = cur.get(k)
                 cur[k] = v.upper()
+                if old != cur[k] and not state.get("current"):
+                    # Before commit, sheets that inherited the entity currency follow the new setting.
+                    for rec in state["recipes"].values():
+                        if rec.get("currency") in (None, "", old):
+                            rec["currency"] = cur[k]
         elif k == "entity":
             cur[k] = v[:80]
         else:

@@ -31,6 +31,10 @@ SRC = {
     "period": "Period cut-off: transactions belong to the declared reporting period (accrual cut-off principle, OpenStax ch. 4)",
     "bank_rec": "Bank reconciliation: cash ledger movements agree with independent bank evidence (OpenStax, Principles of Accounting Vol. 1, ch. 8 'Fraud, Internal Controls, and Cash')",
     "csv_injection": "OWASP CSV Injection guidance + prompt-injection hygiene: spreadsheet cells are untrusted data (https://owasp.org/www-community/attacks/CSV_Injection)",
+    "rollforward": "Roll-forward: opening balance + period activity = closing balance, account by account; a trial balance can balance and still be wrong (CPA Journal, 'A Primer on Rolling Equity', 2024, https://www.cpajournal.com/2024/08/14/a-primer-on-rolling-equity/; ZeraBooks GL CSV spec rule GL-014, CC BY 4.0, https://github.com/ZeraBooks/general-ledger-csv-spec)",
+    "holding_accounts": "Clean-up and close practice: suspense, uncategorized, 'ask my accountant', clearing and opening-balance-equity accounts are placeholders that should be zero at period end (SDO CPA, 'QuickBooks Online Cleanup Checklist', https://www.sdocpa.com/quickbooks-online-cleanup-checklist/; suspense-account clearing guidance, https://www.business-software.com/blog/suspense-account/). A balance is a question, not an error.",
+    "chart_integrity": "Chart-of-accounts integrity: an account's declared normal balance should match its type unless it is a contra account; postings belong on detail accounts, not summary (parent) accounts (OpenStax, Principles of Accounting Vol. 1, ch. 3; ZeraBooks GL CSV spec GL-004/GL-010, CC BY 4.0)",
+    "dup_entry": "Duplicate-entry testing: the same date, accounts and amounts recorded in two entries (for example a bank-feed transaction entered twice) — common clean-up finding (ZeraBooks GL CSV spec GL-017, CC BY 4.0; QuickBooks clean-up practice 'watch for duplicates'). Identical entries can be legitimate.",
     "qbo_coa": "QuickBooks Online Canada — Import chart of accounts: Account Name, Type, Detail Type required; subaccounts as Parent:Sub (https://quickbooks.intuit.com/learn-support/en-ca/help-article/import-export-files/import-chart-accounts-quickbooks-online/L9Res1eb1_CA_en_CA)",
     "qbo_je": "QuickBooks Online Canada — Import journal entries: line accounts must exist; A/P and A/R lines need a Name (https://quickbooks.intuit.com/learn-support/en-ca/help-article/import-export-files/import-journal-entries-quickbooks-online/L4tQBwbs7_CA_en_CA)",
 }
@@ -73,6 +77,8 @@ class Ctx:
     lines: list = field(default_factory=list)
     journals: dict = field(default_factory=dict)
     tb: list = field(default_factory=list)
+    tb_opening: list = field(default_factory=list)
+    tb_interim: list = field(default_factory=list)
     bank: list = field(default_factory=list)
     bills: list = field(default_factory=list)
     parties: list = field(default_factory=list)
@@ -90,7 +96,31 @@ class Ctx:
         c.lines = act("lines")
         for ln in c.lines:
             c.journals.setdefault(ln["journal_id"], []).append(ln)
-        c.tb = act("tb")
+        tb = act("tb")
+        c.tb_opening = [t for t in tb if t.get("role") == "opening"]
+        c.tb_interim = [t for t in tb if t.get("role") == "interim"]
+        closing = [t for t in tb if t.get("role") not in ("opening", "interim")]
+        if c.tb_opening:
+            # Roll-forward: attach each account's opening balance to its closing row. An account in the opening TB that is
+            # missing from the closing TB is reconciled against a closing balance of 0 (TB exports omit zero balances).
+            op = defaultdict(int)
+            for t in c.tb_opening:
+                if t.get("closing") is not None:
+                    op[t["account_id"].strip()] += t["closing"]
+            seen = set()
+            merged = []
+            for t in closing:
+                aid = t["account_id"].strip()
+                seen.add(aid)
+                merged.append({**t, "opening": t["opening"] if t.get("opening") is not None else op.get(aid, 0), "opening_from": "opening_tb"})
+            if closing:
+                for t in c.tb_opening:
+                    aid = t["account_id"].strip()
+                    if aid and aid not in seen and t.get("closing"):
+                        merged.append({**t, "opening": t["closing"], "closing": 0, "opening_from": "opening_tb", "implied_zero_closing": True})
+                        seen.add(aid)
+            closing = merged
+        c.tb = closing
         c.bank = act("bank")
         c.bills = act("bills")
         c.parties = act("parties")
@@ -111,6 +141,7 @@ class Ctx:
             "accounts": bool(self.accounts), "lines": bool(self.lines), "tb": bool(self.tb), "bank": bool(self.bank),
             "bills": bool(self.bills), "period": bool(self.settings.get("period_start") and self.settings.get("period_end")),
             "opening": any(t.get("opening") is not None for t in self.tb), "large_sample": len(self.lines) >= 500,
+            "no_opening": bool(self.tb) and not any(t.get("opening") is not None for t in self.tb),
         }[need]
 
 
@@ -203,10 +234,25 @@ def p06(ctx, r):
     return out
 
 
-@rule("P07", "Parsing", "Debit and credit both populated on one line", "medium", True, "data_contract", "contract", ["lines"])
+@rule("P07", "Parsing", "Debit and credit both populated on one line", "medium", True, "data_contract", "contract")
 def p07(ctx, r):
-    return [F(r, [rec["rid"]], f"Line has both a debit and a credit ({iss['raw']}); the side is ambiguous", [ctx.ev(rec, "debit"), ctx.ev(rec, "credit")])
-            for store, rec, iss in _issues(ctx, {"BOTH_SIDES"})]
+    out = []
+    for store, rec, iss in _issues(ctx, {"BOTH_SIDES"}):
+        if store == "tb":
+            out.append(F(r, [rec["rid"]], f"Trial balance row for account {rec.get('account_id')} has both a debit and a credit balance ({iss['raw']}); a balance sits on one side",
+                         [ctx.ev(rec, "closing")], key="tb:" + rec["rid"]))
+        else:
+            out.append(F(r, [rec["rid"]], f"Line has both a debit and a credit ({iss['raw']}); the side is ambiguous", [ctx.ev(rec, "debit"), ctx.ev(rec, "credit")]))
+    return out
+
+
+@rule("P09", "Parsing", "Amounts carry currency symbols or codes", "info", False, "data_contract", "contract")
+def p09(ctx, r):
+    hits = list(_issues(ctx, {"CURRENCY_SYMBOL"}))
+    if not hits:
+        return []
+    return [F(r, [rec["rid"] for _, rec, _ in hits][:200], f"{len(hits)} amount cell(s) include a currency symbol or code (e.g. '{hits[0][2]['raw']}'). LedgerLint parsed the number and kept the value; "
+              f"confirm the symbol matches the entity currency {ctx.settings.get('currency', '')} — it never converts currency", [ctx.ev(rec, iss["field"], iss["raw"]) for _, rec, iss in hits[:8]], key="currency_symbol")]
 
 
 @rule("P08", "Parsing", "Negative amount in debit/credit column", "medium", True, "data_contract", "contract", ["lines"])
@@ -445,41 +491,63 @@ def quarantined_imbalance(snap):
     return {j: d - c for j, (d, c) in by.items() if d != c}
 
 
-@rule("C01", "Reconciliation", "Ledger total does not agree with trial balance", "high", True, "principle", "trial_balance", ["lines", "tb"], investigable=True)
-def c01(ctx, r):
+def tb_mismatches(ctx):
+    """Per closing-TB account: expected ledger movement = closing - opening (opening 0 when none is known)."""
     net = gl_net_by_account(ctx.snap)
-    out = []
-    q_imb = quarantined_imbalance(ctx.snap)
     mism = []
     for t in ctx.tb:
-        aid = t["account_id"].strip()
         if t.get("closing") is None:
             continue
-        expected = t["closing"]  # closing per TB; GL is assumed to contain the whole period incl. opening journal
-        if t.get("opening") is not None:
-            expected = t["closing"] - t["opening"]
+        aid = t["account_id"].strip()
+        expected = t["closing"] - (t.get("opening") or 0)
         diff = net.get(aid, 0) - expected
         if diff:
             mism.append((t, aid, diff))
+    return net, mism
+
+
+def missing_opening(ctx, mism):
+    """No opening balances anywhere and many accounts disagree: the ledger covers only part of the history."""
+    return (not any(t.get("opening") is not None for t in ctx.tb)) and len(mism) >= max(3, round(0.3 * len(ctx.tb)))
+
+
+@rule("C01", "Reconciliation", "Ledger total does not agree with trial balance", "high", True, "principle", "trial_balance", ["lines", "tb"], investigable=True)
+def c01(ctx, r):
+    net, mism = tb_mismatches(ctx)
+    out = []
+    q_imb = quarantined_imbalance(ctx.snap)
     total_diff = sum(d for _, _, d in mism)
     explained = bool(mism) and q_imb and sum(q_imb.values()) == total_diff and len(mism) <= len(q_imb) * 2
+    no_open = missing_opening(ctx, mism)
     for t, aid, diff in mism:
         lines = [ln for ln in ctx.lines if ln["account_id"].strip() == aid]
-        out.append(F(r, [t["rid"]] + [x["rid"] for x in lines][:50],
-                     f"Account {aid}: ledger net {fmt_cents(net.get(aid, 0), True)} vs trial balance {fmt_cents(t['closing'], True)} (difference {fmt_cents(diff, True)})"
-                     + (" — consistent with the withheld unbalanced journal(s) " + ", ".join(q_imb) + "; no line will be fabricated" if explained else ""),
-                     [ctx.ev(t, "closing")] + [ctx.ev(x, "debit" if x["debit"] else "credit") for x in lines[:6]], key=aid, amount=abs(diff),
-                     severity="info" if explained else None, blocking=False if explained else None,
-                     facts={"account_id": aid, "gl_net": net.get(aid, 0), "tb_closing": t["closing"], "difference": diff, "explained_by_withheld": bool(explained)}))
+        if t.get("opening") is not None:
+            msg = (f"Account {aid}: opening {fmt_cents(t['opening'], True)} + ledger movement {fmt_cents(net.get(aid, 0), True)} = "
+                   f"{fmt_cents(t['opening'] + net.get(aid, 0), True)}, but the closing trial balance shows {fmt_cents(t['closing'], True)} (difference {fmt_cents(diff, True)})"
+                   + (" — the account is missing from the closing trial balance, so its closing balance is taken as 0" if t.get("implied_zero_closing") else ""))
+        else:
+            msg = f"Account {aid}: ledger net {fmt_cents(net.get(aid, 0), True)} vs trial balance {fmt_cents(t['closing'], True)} (difference {fmt_cents(diff, True)})"
+        if explained:
+            msg += " — consistent with the withheld unbalanced journal(s) " + ", ".join(q_imb) + "; no line will be fabricated"
+        elif no_open:
+            msg += " — likely explained by missing opening balances (see C04)"
+        out.append(F(r, [t["rid"]] + [x["rid"] for x in lines][:50], msg,
+                     [ctx.ev(t, "closing")] + ([ctx.ev(t, "opening")] if t.get("opening") is not None and t.get("src") else []) + [ctx.ev(x, "debit" if x["debit"] else "credit") for x in lines[:6]],
+                     key=aid, amount=abs(diff),
+                     severity="info" if (explained or no_open) else None, blocking=False if (explained or no_open) else None,
+                     facts={"account_id": aid, "gl_net": net.get(aid, 0), "tb_closing": t["closing"], "tb_opening": t.get("opening"), "difference": diff,
+                            "explained_by_withheld": bool(explained), "likely_missing_opening": bool(no_open)}))
     return out
 
 
 @rule("C02", "Reconciliation", "Trial balance does not balance", "high", True, "principle", "trial_balance", ["tb"])
 def c02(ctx, r):
-    tot = sum(t["closing"] or 0 for t in ctx.tb)
-    if tot == 0:
-        return []
-    return [F(r, [t["rid"] for t in ctx.tb], f"Trial balance debits and credits differ by {fmt_cents(tot, True)}", [ctx.ev(t, "closing") for t in ctx.tb[:8]], key="tb", amount=abs(tot))]
+    out = []
+    for label, rows, key in (("Trial balance", [t for t in ctx.tb if not t.get("implied_zero_closing")], "tb"), ("Opening trial balance", ctx.tb_opening, "tb_opening")):
+        tot = sum(t["closing"] or 0 for t in rows)
+        if rows and tot:
+            out.append(F(r, [t["rid"] for t in rows], f"{label} debits and credits differ by {fmt_cents(tot, True)}", [ctx.ev(t, "closing") for t in rows[:8]], key=key, amount=abs(tot)))
+    return out
 
 
 @rule("C03", "Reconciliation", "Ledger control totals: debits ≠ credits", "high", False, "principle", "double_entry", ["lines"])
@@ -491,12 +559,19 @@ def c03(ctx, r):
               facts={"debits": d, "credits": c})]
 
 
-@rule("C04", "Reconciliation", "Opening balance + movement ≠ closing", "high", True, "principle", "trial_balance", ["lines", "tb", "opening"])
+@rule("C04", "Reconciliation", "Opening balances missing: trial balance does not roll forward", "high", True, "principle", "rollforward", ["lines", "tb", "no_opening"])
 def c04(ctx, r):
-    net = gl_net_by_account(ctx.snap)
-    return [F(r, [t["rid"]], f"Account {t['account_id']}: opening {fmt_cents(t['opening'], True)} + ledger movement {fmt_cents(net.get(t['account_id'].strip(), 0), True)} ≠ closing {fmt_cents(t['closing'], True)}",
-              [ctx.ev(t, "opening"), ctx.ev(t, "closing")], key=t["account_id"])
-            for t in ctx.tb if t.get("opening") is not None and t.get("closing") is not None and t["opening"] + net.get(t["account_id"].strip(), 0) != t["closing"]]
+    net, mism = tb_mismatches(ctx)
+    if not missing_opening(ctx, mism):
+        return []
+    dates = sorted(ln["date"] for ln in ctx.lines if ln.get("date"))
+    span = f"{dates[0]} to {dates[-1]}" if dates else "the uploaded period"
+    return [F(r, [t["rid"] for t, _, _ in mism][:50],
+              f"{len(mism)} of {len(ctx.tb)} trial-balance accounts differ from the ledger, which covers {span}. That is what a ledger without its opening balances looks like: "
+              f"the trial balance carries balances from before the first entry. Upload the opening trial balance (or a trial balance with an opening column) so each account can be "
+              f"rolled forward: opening + activity = closing. LedgerLint will not invent opening balances.",
+              [ctx.ev(t, "closing") for t, _, _ in mism[:8]], key="rollforward", amount=sum(abs(d) for _, _, d in mism),
+              facts={"accounts": [a for _, a, _ in mism], "ledger_span": span})]
 
 
 def cash_accounts(ctx):
@@ -628,21 +703,116 @@ def a03(ctx, r):
     return out
 
 
-CONTRA_RE = re.compile(r"accumulated|allowance|contra|drawings|discounts? (given|allowed)|returns and allowances", re.I)
+CONTRA_RE = re.compile(r"accumulated|allowance|contra|drawings?|draws?\b|distributions?|dividends? (paid|declared)|discounts? (given|allowed)|returns and allowances|sales returns", re.I)
 
 
-@rule("A04", "Anomalies", "Balance opposite to the account's normal side", "low", False, "principle", "normal_balance", ["lines", "accounts"])
-def a04(ctx, r):
+def account_balances(ctx):
+    """Best available balance per account. With a closing trial balance, its figures are the balances (TB exports omit zero
+    balances, so an account not on it is at 0; disagreements with the ledger are C01's job). Without one: opening + movement."""
+    if ctx.tb:
+        return defaultdict(int, {t["account_id"].strip(): t["closing"] for t in ctx.tb if t.get("closing") is not None})
     net = gl_net_by_account(ctx.snap, include_quarantined=False)
+    bal = {}
+    opening = {t["account_id"].strip(): (t.get("opening") or 0) for t in ctx.tb}
+    for a in ctx.accounts:
+        aid = a["account_id"].strip()
+        bal[aid] = net.get(aid, 0) + opening.get(aid, 0)
+    for t in ctx.tb:
+        if t.get("closing") is not None:
+            bal[t["account_id"].strip()] = t["closing"]
+    return bal
+
+
+def normal_side(a):
+    """The chart's declared normal balance wins (it knows its contra accounts); else the type's normal side."""
+    if a.get("normal_balance") in ("debit", "credit"):
+        return a["normal_balance"]
+    cat = a.get("category")
+    if cat not in NORMAL_BALANCE or CONTRA_RE.search(a.get("name") or ""):
+        return None  # contra accounts (accumulated depreciation, allowances, draws) normally sit on the opposite side
+    return NORMAL_BALANCE[cat]
+
+
+@rule("A04", "Anomalies", "Balance opposite to the account's normal side", "low", False, "principle", "normal_balance", ["accounts"])
+def a04(ctx, r):
+    if not ctx.lines and not ctx.tb:
+        return []
+    bal = account_balances(ctx)
     out = []
     for a in ctx.accounts:
-        cat = a.get("category")
-        if cat not in NORMAL_BALANCE or CONTRA_RE.search(a.get("name") or ""):
-            continue  # contra accounts (accumulated depreciation, allowances, drawings) normally sit on the opposite side
-        v = net.get(a["account_id"].strip(), 0)
-        if (NORMAL_BALANCE[cat] == "debit" and v < 0) or (NORMAL_BALANCE[cat] == "credit" and v > 0):
-            out.append(F(r, [a["rid"]], f"{a['name']} ({cat}) has a {'credit' if v < 0 else 'debit'} balance of {fmt_cents(abs(v), True)}; may be legitimate (e.g. overdraft, refund) — review",
+        side = normal_side(a)
+        if not side:
+            continue
+        v = bal.get(a["account_id"].strip(), 0)
+        if (side == "debit" and v < 0) or (side == "credit" and v > 0):
+            out.append(F(r, [a["rid"]], f"{a['name']} ({a.get('category')}) has a {'credit' if v < 0 else 'debit'} balance of {fmt_cents(abs(v), True)}; normally a {side} balance. May be legitimate (e.g. overdraft, refund) — review",
                          [ctx.ev(a, "name")], key=a["account_id"], amount=abs(v)))
+    return out
+
+
+@rule("R06", "Relationships", "Declared normal balance disagrees with account type", "low", False, "principle", "chart_integrity", ["accounts"])
+def r06(ctx, r):
+    out = []
+    for a in ctx.accounts:
+        nb, cat = a.get("normal_balance"), a.get("category")
+        if nb in ("debit", "credit") and cat in NORMAL_BALANCE and nb != NORMAL_BALANCE[cat] and not CONTRA_RE.search(a.get("name") or ""):
+            out.append(F(r, [a["rid"]], f"Account {a['account_id']} '{a['name']}' is a {cat} account but its normal balance is declared as {nb}; {cat} accounts normally carry {NORMAL_BALANCE[cat]} balances unless they are contra accounts",
+                         [ctx.ev(a, "normal_balance")], key=a["account_id"]))
+    return out
+
+
+@rule("R07", "Relationships", "Posting to a summary (parent) account", "low", False, "principle", "chart_integrity", ["lines", "accounts"])
+def r07(ctx, r):
+    parents = {(a.get("parent_id") or "").strip() for a in ctx.accounts if (a.get("parent_id") or "").strip()}
+    by = defaultdict(list)
+    for ln in ctx.lines:
+        if ln["account_id"].strip() in parents:
+            by[ln["account_id"].strip()].append(ln)
+    return [F(r, [x["rid"] for x in recs][:50], f"Account {aid} has sub-accounts but {len(recs)} line(s) post to it directly; postings usually belong on a detail account. Review the coding",
+              [ctx.ev(x, "account_id") for x in recs[:6]], key=aid) for aid, recs in by.items()]
+
+
+HOLDING_RE = re.compile(r"suspense|uncategori[sz]ed|ask my accountant|opening balance equity|clearing|undeposited funds|unapplied|unallocated|to be (classified|allocated)|miscellaneous holding", re.I)
+
+
+@rule("A07", "Anomalies", "Balance left in a holding, suspense or clearing account", "medium", False, "standard", "holding_accounts", ["accounts"])
+def a07(ctx, r):
+    if not ctx.lines and not ctx.tb:
+        return []
+    bal = account_balances(ctx)
+    out = []
+    for a in ctx.accounts:
+        if not HOLDING_RE.search(a.get("name") or ""):
+            continue
+        v = bal.get(a["account_id"].strip(), 0)
+        if v:
+            out.append(F(r, [a["rid"]], f"'{a['name']}' ({a['account_id']}) holds {fmt_cents(abs(v), True)} ({'debit' if v > 0 else 'credit'}). Holding accounts are placeholders that should be cleared to their real accounts before close; find what is parked here",
+                         [ctx.ev(a, "name")], key=a["account_id"], amount=abs(v)))
+    in_chart = {a["account_id"].strip() for a in ctx.accounts}
+    for t in ctx.tb:
+        aid = t["account_id"].strip()
+        if aid not in in_chart and HOLDING_RE.search(t.get("account_name") or "") and t.get("closing"):
+            out.append(F(r, [t["rid"]], f"Trial balance account '{t['account_name']}' ({aid}) holds {fmt_cents(abs(t['closing']), True)} and is not in the chart. A suspense balance usually means something was posted without a home; find what is parked here",
+                         [ctx.ev(t, "closing")], key="tb:" + aid, amount=abs(t["closing"])))
+    return out
+
+
+@rule("J06", "Journals", "Same entry recorded twice", "medium", False, "heuristic", "dup_entry", ["lines"])
+def j06(ctx, r):
+    sig = defaultdict(list)
+    for jid, ls in ctx.journals.items():
+        if any(x.get("party") for x in ls) or not ls[0].get("date"):
+            continue  # entries with a counterparty are covered by the duplicate-payment test (A01)
+        body = tuple(sorted((x["account_id"].strip(), x["debit"], x["credit"]) for x in ls))
+        sig[(ls[0]["date"], body)].append(jid)
+    out = []
+    for (d, body), jids in sig.items():
+        if len(jids) > 1:
+            ls = [x for j in jids for x in ctx.journals[j]]
+            amt = sum(b[1] for b in body)
+            out.append(F(r, [x["rid"] for x in ls], f"Journals {', '.join(sorted(jids))} on {d} have the same accounts and amounts ({fmt_cents(amt, True)}). A bank-feed item entered twice looks like this; so do two genuine identical transactions. Check the source documents",
+                         [ctx.ev(x, "debit" if x["debit"] else "credit") for x in ls[:6]], key="|".join(sorted(jids)), amount=amt * (len(jids) - 1),
+                         facts={"journals": sorted(jids), "date": d, "amount_cents": amt}))
     return out
 
 

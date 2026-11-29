@@ -78,12 +78,12 @@ const STEPS: TourStep[] = [
   {
     screen: "mapping",
     title: "Commit the mapping and inspect",
-    body: () => <>Committing freezes a versioned mapping recipe and builds the canonical ledger. Then 39 deterministic rules run, each citing its source: double-entry, trial balance agreement, AS 2401 journal-entry testing, ISA 520 analytics, bank evidence and destination constraints.</>,
+    body: () => <>Committing freezes a versioned mapping recipe and builds the canonical ledger. Then 44 deterministic rules run, each citing its source: double-entry, trial balance agreement, AS 2401 journal-entry testing, ISA 520 analytics, bank evidence and destination constraints.</>,
     proves: "Findings come from rules with cited sources. No AI is involved yet.",
     action: {
       label: "Commit & run inspection",
       run: async (c) => {
-        const e = await c.run("Committing mapping and running 39 rules…", (t) => api.commitMapping(t));
+        const e = await c.run("Committing mapping and running 44 rules…", (t) => api.commitMapping(t));
         if (e) c.goto("inspection");
       },
     },

@@ -100,6 +100,26 @@ def _kind_fit(kind: str, prof: dict) -> float:
     return 0.0
 
 
+def _side(raw):
+    s = str(raw or "").strip().lower()
+    return "debit" if s in ("debit", "dr", "d", "debit balance") else ("credit" if s in ("credit", "cr", "c", "credit balance") else None)
+
+
+ENTRY_TYPES = {"standard": ("standard", "regular", "normal", "general", "std"), "adjusting": ("adjusting", "adjustment", "adj", "aje"),
+               "closing": ("closing", "close", "year end close", "yearend"), "reversing": ("reversing", "reversal", "reverse", "rev"),
+               "opening": ("opening", "opening balance", "open", "ob", "beginning balance")}
+
+
+def _entry_type(raw):
+    s = str(raw or "").strip().lower()
+    if not s:
+        return None
+    for k, al in ENTRY_TYPES.items():
+        if s in al:
+            return k
+    return "other"
+
+
 def propose_deterministic(sheet: dict, filename: str = "") -> dict:
     headers = sheet["headers"]
     profiles = [profile_column(column_values(sheet, i)) for i in range(len(headers))]
@@ -152,6 +172,9 @@ def propose_deterministic(sheet: dict, filename: str = "") -> dict:
         "agent": None,
     }
     finish_proposal(sheet, proposal, profiles)
+    weak = [f"'{h}' → {fmap[h]} ({c:.2f})" for h, c in conf.items() if c < AUTO_CONFIRM_THRESHOLD]
+    if ok and weak:
+        proposal["needs"].append("Below the 0.95 auto-confirm threshold: " + ", ".join(weak[:6]) + ". Confirm, change or unmap these columns")
     if not ok and len(fmap) < 2:
         proposal["record_type"] = "ignore"
         proposal["field_map"] = {}
@@ -209,6 +232,35 @@ def finish_proposal(sheet: dict, proposal: dict, profiles: list[dict] | None = N
     return proposal
 
 
+OPENING_RE = re.compile(r"\bopening\b|\bbeginning\b|\bprior\b|\bprevious\b|\bob\b|start(ing)? balance", re.I)
+DATE_IN_NAME = re.compile(r"(20\d\d)[-_. ]?(0[1-9]|1[0-2])[-_. ]?([0-3]\d)?")
+
+
+def assign_tb_roles(tb_sheets: list) -> None:
+    """tb_sheets: [(filename, sheet, proposal)]. Decide which trial balance is the opening one.
+    One TB: closing, unless its name says opening. Several: a name that says opening wins; otherwise the earliest date in
+    the file name is the opening TB and the latest is the closing TB. Several TBs always need a person to confirm."""
+    if not tb_sheets:
+        return
+    for fname, sh, prop in tb_sheets:
+        prop["tb_role"] = "opening" if OPENING_RE.search(f"{fname} {sh['name']}") else "closing"
+    if len(tb_sheets) == 1:
+        return
+    dated = []
+    for fname, sh, prop in tb_sheets:
+        m = DATE_IN_NAME.search(f"{fname} {sh['name']}")
+        dated.append(((m.group(1), m.group(2), m.group(3) or "00") if m else None, fname, sh, prop))
+    if not any(p["tb_role"] == "opening" for *_, p in dated) and all(d[0] for d in dated):
+        dated.sort(key=lambda d: d[0])
+        for i, (_, fname, sh, prop) in enumerate(dated):
+            prop["tb_role"] = "opening" if i == 0 else ("closing" if i == len(dated) - 1 else "interim")
+    for _, fname, sh, prop in dated:
+        role = prop["tb_role"]
+        prop.setdefault("needs", []).append(
+            f"Several trial balances were uploaded; this one is proposed as the {role} trial balance"
+            + (" (interim balances are kept but not reconciled)" if role == "interim" else "") + ". Confirm the role")
+
+
 def proposal_to_recipe(sheet: dict, proposal: dict, currency: str = "CAD") -> dict:
     conf = proposal.get("confidence", {})
     auto = (
@@ -223,6 +275,7 @@ def proposal_to_recipe(sheet: dict, proposal: dict, currency: str = "CAD") -> di
         "ignored": {h: "not mapped" for h in sheet["headers"] if h and h not in proposal["field_map"]},
         "date_format": proposal.get("date_format"),
         "sign_convention": proposal.get("sign_convention"),
+        **({"tb_role": proposal.get("tb_role") or "closing"} if proposal["record_type"] == "trial_balance" else {}),
         "currency": currency,
         "confirmed": bool(auto),
         "source": proposal.get("source", "deterministic"),
@@ -317,9 +370,15 @@ def _bool(v: str):
     return True
 
 
+CURRENCY_MARK = re.compile(r"[$€£¥]|^\s*\(?\s*(CAD|USD|EUR|GBP|AUD)\b|\b(CAD|USD|EUR|GBP|AUD)\s*\)?\s*$", re.I)
+
+
 def _amt(rec_issues, field, raw):
     try:
-        return parse_amount_cents(raw)
+        v = parse_amount_cents(raw)
+        if isinstance(raw, str) and v is not None and CURRENCY_MARK.search(raw) and not any(i["code"] == "CURRENCY_SYMBOL" for i in rec_issues):
+            rec_issues.append({"field": field, "code": "CURRENCY_SYMBOL", "raw": raw})
+        return v
     except AmountError as e:
         rec_issues.append({"field": field, "code": e.code, "raw": str(raw)})
         return None
@@ -363,7 +422,7 @@ def normalize_sheet(sheet: dict, recipe: dict, limit: int | None = None):
             rec.update(account_id=get("account_id") or "", name=(get("name") or "").strip(),
                        category_raw=(get("category") or "").strip(), category=normalize_category(get("category")),
                        subtype=(get("subtype") or "").strip(), parent_id=(get("parent_id") or "").strip() or None,
-                       active=_bool(get("active") or ""))
+                       active=_bool(get("active") or ""), normal_balance=_side(get("normal_balance")))
         elif rt == "journal_line":
             debit = credit = None
             if sc == "debit_credit_columns" or ("debit" in col_of or "credit" in col_of):
@@ -379,7 +438,9 @@ def normalize_sheet(sheet: dict, recipe: dict, limit: int | None = None):
                        date_raw=get("date") or "", date=date_field("date"), account_id=get("account_id") or "",
                        debit=debit or 0, credit=credit or 0,
                        description=get("description") or "", party=(get("party") or "").strip(),
-                       currency=(get("currency") or recipe.get("currency") or "CAD").strip().upper())
+                       currency=(get("currency") or recipe.get("currency") or "CAD").strip().upper(),
+                       account_name=(get("account_name") or "").strip(), reference=(get("reference") or "").strip(),
+                       source=(get("source") or "").strip(), entry_type=_entry_type(get("entry_type")))
             if debit is not None and credit is not None and debit and credit:
                 issues.append({"field": "debit", "code": "BOTH_SIDES", "raw": f"{get('debit')} / {get('credit')}"})
             if (debit or 0) < 0 or (credit or 0) < 0:
@@ -396,8 +457,10 @@ def normalize_sheet(sheet: dict, recipe: dict, limit: int | None = None):
             opening = _amt(issues, "opening", get("opening")) if "opening" in col_of else None
             if opening is not None and sc == "positive_is_credit":
                 opening = -opening
+            if "debit_balance" in col_of and "credit_balance" in col_of and (_amt([], "d", get("debit_balance")) or 0) and (_amt([], "c", get("credit_balance")) or 0):
+                issues.append({"field": "debit_balance", "code": "BOTH_SIDES", "raw": f"{get('debit_balance')} / {get('credit_balance')}"})
             rec.update(account_id=get("account_id") or "", account_name=(get("account_name") or "").strip(),
-                       opening=opening, closing=closing)
+                       opening=opening, closing=closing, role=recipe.get("tb_role") or "closing")
         elif rt == "bank":
             if "withdrawal" in col_of or "deposit" in col_of:
                 w = _amt(issues, "withdrawal", get("withdrawal")) or 0
