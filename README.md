@@ -1,11 +1,24 @@
+<div align="center">
+
+<img src="docs/img/profileLL.jpg" width="88" height="88" alt="LedgerLint logo" />
+
 # LedgerLint
 
-**The debugger for your books.** Find what's wrong in your accounting data, understand why, and fix it safely.
+**The debugger for your books.**
 
-**Try it now:** https://ledgerlint-five.vercel.app (click *Try the guided demo*, no sign-up)
-**Demo video:** _coming soon_ <!-- YouTube link -->
+Find what's wrong in your accounting data, understand why, and fix it safely.
 
-![LedgerLint](docs/img/landing.png)
+[**Open the live site**](https://ledgerlint-five.vercel.app) · [**Watch Demo Video**](https://www.youtube.com/watch?v=gM5bxRjQbBE) · [How it works](#how-it-works) · [Documentation](#more)
+
+Try the guided demo — no sign-up required.
+
+<br />
+
+<img src="docs/img/landing.png" alt="LedgerLint landing page" width="860" />
+
+</div>
+
+---
 
 ## The problem
 
